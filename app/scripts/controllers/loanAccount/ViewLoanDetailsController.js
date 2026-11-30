@@ -40,9 +40,11 @@
             scope.hideAccrualTransactions = false;
             scope.isHideAccrualsCheckboxChecked = true;
             scope.loandetails = [];
-            // The automated credit decision of this application: the card on the page reports it, and the buttons and the
-            // "Automated Credit Decision" tab follow it.
+            // The automated credit decision of this application: isolated per loanId so rapid navigation never leaks stale data.
             scope.creditDecision = null;
+            scope.creditDecisionLoading = false;
+            scope.creditDecisionError = false;
+            var creditDecisionReqNo = 0;
             var creditDecisionButtonsOf = null;
             var creditDecisionBaseButtons = null;
             function applyCreditDecisionButtons() {
@@ -59,9 +61,35 @@
                     !!(scope.loandetails && scope.loandetails.isExtendLoanLifeCycleConfig));
             }
             scope.$on('creditDecisionLoaded', function (event, data) {
+                if (data && String(data.loanId) !== String(routeParams.id)) {
+                    return;
+                }
                 scope.creditDecision = data;
+                scope.creditDecisionError = false;
                 applyCreditDecisionButtons();
             });
+            scope.reloadCreditDecision = function () {
+                var targetLoanId = routeParams.id;
+                if (!targetLoanId) {
+                    return;
+                }
+                var mine = ++creditDecisionReqNo;
+                scope.creditDecisionLoading = true;
+                scope.creditDecisionError = false;
+                resourceFactory.creditDecisionLoanResource.get({loanId: targetLoanId}, function (data) {
+                    if (mine !== creditDecisionReqNo || String(routeParams.id) !== String(targetLoanId)) {
+                        return;
+                    }
+                    scope.creditDecision = data;
+                    scope.creditDecisionLoading = false;
+                    applyCreditDecisionButtons();
+                }, function () {
+                    if (mine === creditDecisionReqNo && String(routeParams.id) === String(targetLoanId)) {
+                        scope.creditDecisionLoading = false;
+                        scope.creditDecisionError = true;
+                    }
+                });
+            };
             scope.$watch('buttons', applyCreditDecisionButtons);
             scope.creditDecisionHasRecord = function () {
                 return !!window.CreditDecisionLoan && window.CreditDecisionLoan.hasRecord(scope.creditDecision);
