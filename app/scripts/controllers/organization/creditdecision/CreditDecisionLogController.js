@@ -1,6 +1,6 @@
 (function (module) {
     mifosX.controllers = _.extend(module, {
-        CreditDecisionLogController: function (scope, resourceFactory, $uibModal, $timeout) {
+        CreditDecisionLogController: function (scope, resourceFactory, $uibModal, $timeout, $http, $rootScope, API_VERSION, dateFilter) {
             var Log = window.CreditDecisionLog;
             var pending = null;
             var requestNo = 0;
@@ -10,9 +10,11 @@
             scope.loaded = false;
             scope.loading = false;
             scope.failed = false;
+            scope.exporting = false;
             scope.filter = Log.blank();
             scope.tabs = ['', 'AUTO_APPROVE', 'IC_REVIEW_REQUIRED', 'INELIGIBLE', 'HELD', 'AWAITING'];
             scope.modes = ['SHADOW', 'LIVE'];
+            scope.assessmentStatuses = Log.ASSESSMENT_STATUSES;
             scope.sorts = Log.SORTS;
             scope.pageSizes = Log.PAGE_SIZES;
             scope.pageSize = 25;
@@ -36,6 +38,32 @@
             scope.tabCount = function (tab) {
                 var c = scope.counts;
                 return {'': c.total, 'AUTO_APPROVE': c.autoApprove, 'IC_REVIEW_REQUIRED': c.icReview, 'INELIGIBLE': c.ineligible, 'HELD': c.held, 'AWAITING': c.awaiting}[tab];
+            };
+
+            scope.decisionLabelClass = function (decision) {
+                if (decision === 'AUTO_APPROVE') {
+                    return 'label-success';
+                }
+                if (decision === 'IC_REVIEW_REQUIRED') {
+                    return 'label-warning';
+                }
+                if (decision === 'INELIGIBLE') {
+                    return 'label-danger';
+                }
+                return 'label-default';
+            };
+
+            scope.assessmentLabelClass = function (status) {
+                if (status === 'COMPLETED') {
+                    return 'label-success';
+                }
+                if (status === 'INCOMPLETE') {
+                    return 'label-warning';
+                }
+                if (status === 'FAILED') {
+                    return 'label-danger';
+                }
+                return 'label-default';
             };
 
             function load(page) {
@@ -110,18 +138,57 @@
                 return Log.isFiltered(scope.filter);
             };
 
+            scope.exportExcel = function () {
+                scope.exporting = true;
+                var params = Log.query(scope.filter, 1, 100);
+                delete params.page;
+                delete params.pageSize;
+                var url = $rootScope.hostUrl + API_VERSION + '/creditdecision/log/export';
+                $http.get(url, {responseType: 'blob', params: params}).then(function (response) {
+                    var blob = new Blob([response.data], {
+                        type: response.headers('Content-Type') || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                    });
+                    var objectUrl = window.URL.createObjectURL(blob);
+                    var link = document.createElement('a');
+                    link.href = objectUrl;
+                    link.download = 'credit-decision-log-' + dateFilter(new Date(), 'yyyy-MM-dd') + '.xlsx';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    window.setTimeout(function () {
+                        window.URL.revokeObjectURL(objectUrl);
+                    }, 0);
+                }).finally(function () {
+                    scope.exporting = false;
+                });
+            };
+
             scope.show = function (row) {
                 $uibModal.open({
                     templateUrl: 'creditDecisionLogEntry.html',
                     size: 'lg',
                     controller: ['$scope', '$uibModalInstance', function ($scope, $uibModalInstance) {
-                        // the list leaves the request and reply out, they are read when an entry is opened
                         $scope.row = row;
                         $scope.loading = true;
+                        $scope.showRaw = false;
+                        $scope.decisionLabelClass = scope.decisionLabelClass;
+                        $scope.assessmentLabelClass = scope.assessmentLabelClass;
+
+                        function parseLists(entry) {
+                            $scope.failedRules = Log.parseRuleList(entry.failedRulesJson);
+                            $scope.passedRules = Log.parseRuleList(entry.passedRulesJson);
+                            $scope.notApplicableRules = Log.parseRuleList(entry.notApplicableRulesJson);
+                            $scope.deferredRules = Log.parseRuleList(entry.deferredRulesJson);
+                            $scope.failureReasons = Log.parseRuleList(entry.failureReasonsJson);
+                            $scope.missingFields = Log.parseRuleList(entry.missingFieldsJson);
+                        }
+
+                        parseLists(row);
                         resourceFactory.creditDecisionLogEntryResource.get({logId: row.id}, function (full) {
                             $scope.row = full;
                             $scope.request = Log.prettify(full.requestJson);
                             $scope.reply = Log.prettify(full.replyJson);
+                            parseLists(full);
                             $scope.loading = false;
                         }, function () {
                             $scope.loading = false;
@@ -136,7 +203,10 @@
             load(1);
         }
     });
-    mifosX.ng.application.controller('CreditDecisionLogController', ['$scope', 'ResourceFactory', '$uibModal', '$timeout', mifosX.controllers.CreditDecisionLogController]).run(function ($log) {
+    mifosX.ng.application.controller('CreditDecisionLogController', [
+        '$scope', 'ResourceFactory', '$uibModal', '$timeout', '$http', '$rootScope', 'API_VERSION', 'dateFilter',
+        mifosX.controllers.CreditDecisionLogController
+    ]).run(function ($log) {
         $log.info('CreditDecisionLogController initialized');
     });
 }(mifosX.controllers || {}));
