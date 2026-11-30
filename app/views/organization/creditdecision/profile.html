@@ -25,7 +25,7 @@
                             ng-options="v.versionNo as ('v' + v.versionNo + ' · ' + ('label.creditdecision.status.' + v.status | translate)) for v in profile.versions"></select>
                     <div class="cd-seg" title="{{'label.creditdecision.mode.help.' + profile.mode | translate}}">
                         <button type="button" ng-repeat="m in modes" ng-class="{on: profile.mode == m, asked: m == 'LIVE' && profile.pendingMode}" ng-click="setMode(m)"
-                                ng-disabled="(m != 'OFF' && !active) || !hasPermission(m == 'LIVE' ? 'APPROVE_CREDITDECISION' : 'CREATE_CREDITDECISION')">
+                                ng-disabled="(m != 'OFF' && !active) || (m == 'LIVE' ? !canApprove() : !hasPermission('CREATE_CREDITDECISION'))">
                             {{'label.creditdecision.mode.' + m | translate}}
                         </button>
                     </div>
@@ -38,8 +38,8 @@
             <div class="cd-note warn" ng-if="profile.pendingMode">
                 <span>{{'label.creditdecision.banner.liverequested' | translate:{by: profile.pendingBy, on: (profile.pendingOn | date:'medium')} }}</span>
                 <span>
-                    <a class="btn btn-primary btn-sm" ng-click="approveMode()" has-permission="APPROVE_CREDITDECISION">{{'label.creditdecision.button.approvelive' | translate}}</a>
-                    <a class="btn btn-default btn-sm" ng-click="cancelMode()" has-permission="APPROVE_CREDITDECISION">{{'label.creditdecision.button.cancellive' | translate}}</a>
+                    <a class="btn btn-primary btn-sm" ng-click="approveMode()" ng-if="canApprove()">{{'label.creditdecision.button.approvelive' | translate}}</a>
+                    <a class="btn btn-default btn-sm" ng-click="cancelMode()" ng-if="canApprove()">{{'label.creditdecision.button.cancellive' | translate}}</a>
                 </span>
             </div>
             <div class="cd-note" ng-if="profile.mode == 'LIVE' && profile.modeChangedBy && !profile.pendingMode"><span>{{'label.creditdecision.banner.livesince' | translate:{by: profile.modeChangedBy, on: (profile.modeChangedOn | date:'medium')} }}</span></div>
@@ -230,10 +230,10 @@
                         </li>
                     </ul>
                     <div style="margin-top: 12px;">
-                        <button class="btn btn-primary btn-sm" ng-click="approve()" has-permission="APPROVE_CREDITDECISION">
+                        <button class="btn btn-primary btn-sm" ng-click="approve()" ng-if="canApprove()">
                             {{'label.creditdecision.button.approve' | translate}}
                         </button>
-                        <button class="btn btn-default btn-sm" ng-click="reject()" has-permission="APPROVE_CREDITDECISION">{{'label.creditdecision.button.reject' | translate}}</button>
+                        <button class="btn btn-default btn-sm" ng-click="reject()" ng-if="canApprove()">{{'label.creditdecision.button.reject' | translate}}</button>
                         <button class="btn btn-link btn-sm" ng-click="withdraw()" has-permission="CREATE_CREDITDECISION">{{'label.creditdecision.button.withdraw' | translate}}</button>
                     </div>
                 </div>

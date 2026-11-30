@@ -45,12 +45,16 @@
                 });
             }
 
+            scope.canApprove = function () {
+                return scope.hasPermission('APPROVE_CREDITDECISION') || scope.hasPermission('ACTIVATE_CREDITDECISION_CHECKER');
+            };
+
             function select(versionNo) {
                 scope.version = _.find(scope.profile.versions, function (v) {
                     return v.versionNo === versionNo;
                 }) || scope.profile.versions[0];
                 scope.versionNo = scope.version.versionNo;
-                scope.editable = scope.version.status === 'DRAFT';
+                scope.editable = scope.version.status === 'DRAFT' && scope.hasPermission('CREATE_CREDITDECISION');
                 scope.edit = {
                     params: angular.copy(scope.version.params),
                     productIds: angular.copy(scope.version.productIds),
