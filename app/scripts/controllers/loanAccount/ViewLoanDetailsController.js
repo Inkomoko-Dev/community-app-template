@@ -1250,7 +1250,7 @@
                         ]
                         };
                     }
-                    if (data.status.value == "Closed (obligations met)" && (data.subStatus.value == "Foreclosed")) {
+                    if (data.status.value == "Closed (obligations met)" && data.subStatus && data.subStatus.value == "Foreclosed") {
                         scope.buttons = { singlebuttons: [
                                 {
                                     name: "button.undoforeclosure",
