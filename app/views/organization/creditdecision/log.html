@@ -8,24 +8,36 @@
         <div class="content">
             <div ng-include="'views/organization/creditdecision/nav.html'"></div>
 
-            <div class="cd-tabs">
-                <a ng-repeat="tab in tabs" ng-class="{on: filter.outcome == tab}" ng-click="setOutcome(tab)">
-                    {{'label.creditdecision.log.tab.' + (tab || 'ALL') | translate}}
-                    <span class="cd-count">{{tabCount(tab)}}</span>
-                </a>
+            <div class="cd-tabs-row">
+                <div class="cd-tabs">
+                    <a ng-repeat="tab in tabs" ng-class="{on: filter.outcome == tab}" ng-click="setOutcome(tab)">
+                        {{'label.creditdecision.log.tab.' + (tab || 'ALL') | translate}}
+                        <span class="cd-count">{{tabCount(tab)}}</span>
+                    </a>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="cd-log-export-excel"
+                        ng-disabled="exporting || loading" ng-click="exportExcel()">
+                    <i class="fa" ng-class="exporting ? 'fa-spinner fa-spin' : 'fa-file-excel-o'"></i>&nbsp;
+                    {{'label.creditdecision.log.export.excel' | translate}}
+                </button>
             </div>
 
             <form class="cd-filterbar" ng-submit="refilter()">
                 <div class="cd-field cd-grow">
                     <label>{{'label.creditdecision.log.search' | translate}}</label>
-                    <input type="text" class="form-control input-sm" ng-model="filter.search" ng-change="typed()">
+                    <input type="text" class="form-control input-sm" ng-model="filter.search" ng-change="typed()"
+                           placeholder="{{'label.creditdecision.log.search.placeholder' | translate}}">
                 </div>
                 <div class="cd-field">
-                    <label>{{'label.creditdecision.log.filter.profile' | translate}}</label>
-                    <select class="form-control input-sm" ng-model="filter.profileId" ng-change="refilter()"
-                            ng-options="p.id as p.name for p in profiles">
-                        <option value="">{{'label.creditdecision.log.filter.profile.any' | translate}}</option>
+                    <label>{{'label.creditdecision.log.filter.assessmentstatus' | translate}}</label>
+                    <select class="form-control input-sm" ng-model="filter.assessmentStatus" ng-change="refilter()">
+                        <option value="">{{'label.creditdecision.log.filter.assessmentstatus.any' | translate}}</option>
+                        <option ng-repeat="st in assessmentStatuses" value="{{st}}">{{st}}</option>
                     </select>
+                </div>
+                <div class="cd-field" style="max-width: 110px;">
+                    <label>{{'label.creditdecision.log.filter.tranche' | translate}}</label>
+                    <input type="number" min="1" class="form-control input-sm" ng-model="filter.trancheNumber" ng-change="typed()" placeholder="#">
                 </div>
                 <div class="cd-field">
                     <label>{{'label.creditdecision.log.filter.from' | translate}}</label>
@@ -40,7 +52,15 @@
                 </a>
                 <button type="submit" class="ng-hide"></button>
             </form>
+
             <form class="cd-filterbar cd-filterbar-more" ng-if="showMore" ng-submit="refilter()">
+                <div class="cd-field">
+                    <label>{{'label.creditdecision.log.filter.profile' | translate}}</label>
+                    <select class="form-control input-sm" ng-model="filter.profileId" ng-change="refilter()"
+                            ng-options="p.id as p.name for p in profiles">
+                        <option value="">{{'label.creditdecision.log.filter.profile.any' | translate}}</option>
+                    </select>
+                </div>
                 <div class="cd-field">
                     <label>{{'label.creditdecision.log.filter.mode' | translate}}</label>
                     <select class="form-control input-sm" ng-model="filter.mode" ng-change="refilter()">
@@ -84,41 +104,67 @@
             </div>
 
             <div ng-class="{'cd-busy': loading}">
-            <table class="cd-table hover" ng-if="rows.length">
-                <thead>
-                <tr>
-                    <th>{{'label.creditdecision.log.col.application' | translate}}</th>
-                    <th>{{'label.creditdecision.log.col.profile' | translate}}</th>
-                    <th>{{'label.creditdecision.log.col.decision' | translate}}</th>
-                    <th>{{'label.creditdecision.log.col.reasons' | translate}}</th>
-                    <th>{{'label.creditdecision.col.date' | translate}}</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr ng-repeat="row in rows" ng-click="show(row)">
-                    <td>
-                        <strong>{{row.applicationRef}}</strong>
-                        <span class="cd-sub cd-mono">{{row.customerRef}}</span>
-                    </td>
-                    <td>
-                        {{row.profileName}}
-                        <span class="cd-sub"><span ng-if="row.versionNo">v{{row.versionNo}}</span><span ng-if="row.mode"> &middot; {{'label.creditdecision.mode.' + row.mode | translate}}</span></span>
-                    </td>
-                    <td>
-                        <span ng-if="row.decision">
-                            <span class="cd-dot" ng-class="{go: row.decision == 'AUTO_APPROVE', review: row.decision == 'IC_REVIEW_REQUIRED', nogo: row.decision == 'INELIGIBLE'}"></span>{{'label.creditdecision.decision.' + row.decision | translate}}
-                            <span class="cd-muted" ng-if="row.score !== null && row.score !== undefined">&nbsp;{{row.score}}</span>
-                            <span class="cd-sub" ng-if="row.riskTier || row.modelVersion"><span ng-if="row.riskTier">{{'label.creditdecision.page.risktier' | translate}} {{row.riskTier}}</span><span ng-if="row.riskTier && row.modelVersion"> &middot; </span><span ng-if="row.modelVersion">{{row.modelVersion}}</span></span>
-                        </span>
-                        <span class="cd-muted" ng-if="!row.decision">
-                            <span class="cd-dot" ng-class="row.status == 'HELD' ? 'held' : 'review'"></span>{{'label.creditdecision.log.status.' + row.status | translate}}
-                        </span>
-                    </td>
-                    <td><span class="cd-mono cd-small" ng-if="row.reasonCodes">{{row.reasonCodes}}</span><span class="cd-muted" ng-if="!row.reasonCodes">-</span></td>
-                    <td class="cd-muted cd-small">{{row.createdOn | date:'medium'}}</td>
-                </tr>
-                </tbody>
-            </table>
+                <table class="table table-hover cd-table hover" ng-if="rows.length">
+                    <thead>
+                    <tr class="graybg">
+                        <th>{{'label.creditdecision.log.col.application' | translate}}</th>
+                        <th>{{'label.creditdecision.log.col.ids' | translate}}</th>
+                        <th>{{'label.creditdecision.log.col.scenario' | translate}}</th>
+                        <th>{{'label.creditdecision.log.col.decision' | translate}}</th>
+                        <th>{{'label.creditdecision.log.col.assessmentstatus' | translate}}</th>
+                        <th>{{'label.creditdecision.log.col.policy' | translate}}</th>
+                        <th>{{'label.creditdecision.col.date' | translate}}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr ng-repeat="row in rows" ng-click="show(row)">
+                        <td>
+                            <strong>{{row.applicationRef}}</strong>
+                            <span class="cd-sub cd-mono">
+                                <span ng-if="row.loanId">Loan #{{row.loanId}}</span>
+                                <span ng-if="row.loanId && row.customerRef"> &middot; </span>
+                                <span ng-if="row.customerRef">{{row.customerRef}}</span>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="cd-mono cd-small" ng-if="row.decisionId">{{row.decisionId}}</span>
+                            <span class="cd-muted cd-small" ng-if="!row.decisionId">-</span>
+                            <span class="cd-sub cd-mono" ng-if="row.requestId">{{row.requestId}}</span>
+                        </td>
+                        <td>
+                            <span>{{row.decisionScenario || '-'}}</span>
+                            <span class="cd-sub" ng-if="row.trancheNumber !== null && row.trancheNumber !== undefined">
+                                {{'label.creditdecision.log.tranche' | translate}} #{{row.trancheNumber}}
+                            </span>
+                        </td>
+                        <td>
+                            <span ng-if="row.decision" class="label" ng-class="decisionLabelClass(row.decision)">
+                                {{'label.creditdecision.decision.' + row.decision | translate}}
+                            </span>
+                            <span ng-if="!row.decision" class="label label-default">
+                                {{'label.creditdecision.log.status.' + row.status | translate}}
+                            </span>
+                            <span class="cd-muted cd-small" ng-if="row.score !== null && row.score !== undefined">&nbsp;({{row.score}})</span>
+                            <span class="cd-sub" ng-if="row.recommendedAction">{{row.recommendedAction}}</span>
+                        </td>
+                        <td>
+                            <span class="label" ng-class="assessmentLabelClass(row.assessmentStatus)">
+                                {{row.assessmentStatus || row.status}}
+                            </span>
+                            <span class="label label-danger" ng-if="row.duplicateConflict" style="margin-left: 4px;">CONFLICT</span>
+                            <span class="cd-sub" ng-if="row.workflowState">{{row.workflowState}}</span>
+                        </td>
+                        <td>
+                            <span>{{row.policyVersion || row.modelVersion || '-'}}</span>
+                            <span class="cd-sub" ng-if="row.profileName">{{row.profileName}}<span ng-if="row.versionNo"> v{{row.versionNo}}</span></span>
+                        </td>
+                        <td class="cd-muted cd-small">
+                            <div ng-if="row.decisionTimestamp">{{row.decisionTimestamp}}</div>
+                            <div>{{row.createdOn | date:'medium'}}</div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
 
             <div class="cd-pager" ng-if="totalPages > 1 || total > 10">
@@ -149,40 +195,191 @@
 
     <script type="text/ng-template" id="creditDecisionLogEntry.html">
         <div class="modal-header">
-            <h3 class="modal-title">{{'label.creditdecision.log.entry.title' | translate:{ref: row.applicationRef} }}</h3>
-            <small class="text-muted">{{row.profileName}} <span ng-if="row.versionNo">v{{row.versionNo}}</span> &middot; {{row.createdOn | date:'medium'}}</small>
+            <h4 class="modal-title">{{'label.creditdecision.log.entry.title' | translate:{ref: row.applicationRef} }}</h4>
+            <small class="text-muted">
+                <span ng-if="row.loanId">Loan #{{row.loanId}} &middot; </span>
+                {{row.profileName}} <span ng-if="row.versionNo">v{{row.versionNo}}</span> &middot; {{row.createdOn | date:'medium'}}
+            </small>
         </div>
-        <div class="modal-body">
-            <dl class="dl-horizontal">
-                <dt>{{'label.creditdecision.log.entry.provider' | translate}}</dt><dd>{{row.provider}}</dd>
-                <dt>{{'label.creditdecision.log.col.customer' | translate}}</dt><dd><code>{{row.customerRef}}</code></dd>
-                <dt>{{'label.creditdecision.log.col.decision' | translate}}</dt>
-                <dd>
-                    <span ng-if="row.decision">{{row.decision}}</span>
-                    <span ng-if="!row.decision">{{'label.creditdecision.log.status.' + row.status | translate}}</span>
-                    <span ng-if="row.score !== null && row.score !== undefined"> &middot; {{'label.creditdecision.log.col.score' | translate}} {{row.score}}</span>
-                </dd>
-                <dt>{{'label.creditdecision.log.col.reasons' | translate}}</dt><dd>{{row.reasonCodes || '-'}}</dd>
-                <dt ng-if="row.riskTier">{{'label.creditdecision.page.risktier' | translate}}</dt><dd ng-if="row.riskTier">{{row.riskTier}}</dd>
-                <dt ng-if="row.maxExposure !== null && row.maxExposure !== undefined">{{'label.creditdecision.page.maxexposure' | translate}}</dt><dd ng-if="row.maxExposure !== null && row.maxExposure !== undefined">{{row.maxExposure | number:0}}</dd>
-                <dt ng-if="row.modelVersion">{{'label.creditdecision.page.model' | translate}}</dt><dd ng-if="row.modelVersion">{{row.modelVersion}}</dd>
-                <dt ng-if="row.requestId">{{'label.creditdecision.log.entry.requestid' | translate}}</dt><dd ng-if="row.requestId"><code>{{row.requestId}}</code></dd>
-                <dt ng-if="row.requestHash">{{'label.creditdecision.log.entry.requesthash' | translate}}</dt><dd ng-if="row.requestHash"><code>{{row.requestHash}}</code></dd>
-                <dt ng-if="row.replyHash">{{'label.creditdecision.log.entry.replyhash' | translate}}</dt><dd ng-if="row.replyHash"><code>{{row.replyHash}}</code></dd>
-                <dt ng-if="row.integrity">{{'label.creditdecision.log.entry.integrity' | translate}}</dt><dd ng-if="row.integrity">{{row.integrity}}</dd>
-                <dt>{{'label.creditdecision.log.entry.nextstep' | translate}}</dt><dd>{{row.nextStep || '-'}}</dd>
-                <dt>{{'label.creditdecision.log.entry.replytime' | translate}}</dt><dd>{{row.replyMs ? row.replyMs + ' ms' : '-'}}</dd>
-            </dl>
-            <p class="cd-muted" ng-if="loading"><i class="fa fa-spinner fa-spin"></i> {{'label.creditdecision.log.entry.loading' | translate}}</p>
-            <label ng-if="request">{{'label.creditdecision.log.entry.request' | translate}}</label>
-            <pre ng-if="request" style="max-height: 260px; overflow: auto; font-size: 12px;">{{request}}</pre>
-            <div ng-if="reply">
-                <label>{{'label.creditdecision.log.entry.reply' | translate}}</label>
-                <pre style="max-height: 260px; overflow: auto; font-size: 12px;">{{reply}}</pre>
+        <div class="modal-body cd-modal-body">
+            <div class="alert alert-danger" ng-if="row.duplicateConflict">
+                <strong>{{'label.creditdecision.log.conflict.title' | translate}}</strong>
+                {{'label.creditdecision.log.conflict.body' | translate}}
+            </div>
+
+            <div class="panel panel-default">
+                <div class="panel-heading"><strong>{{'label.creditdecision.log.summary.heading' | translate}}</strong></div>
+                <div class="panel-body">
+                    <div class="row">
+                        <div class="col-sm-4">
+                            <div class="text-muted small">{{'label.creditdecision.log.col.decision' | translate}}</div>
+                            <div style="margin-top: 4px;">
+                                <span ng-if="row.decision" class="label" ng-class="decisionLabelClass(row.decision)">{{'label.creditdecision.decision.' + row.decision | translate}}</span>
+                                <span ng-if="!row.decision" class="label label-default">{{'label.creditdecision.log.status.' + row.status | translate}}</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="text-muted small">{{'label.creditdecision.log.recommendedaction' | translate}}</div>
+                            <div style="margin-top: 4px;"><strong>{{row.recommendedAction || '-'}}</strong></div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="text-muted small">{{'label.creditdecision.log.col.assessmentstatus' | translate}}</div>
+                            <div style="margin-top: 4px;">
+                                <span class="label" ng-class="assessmentLabelClass(row.assessmentStatus)">{{row.assessmentStatus || row.status}}</span>
+                                <span class="text-muted small" ng-if="row.workflowState"> &middot; {{row.workflowState}}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <table class="table table-bordered table-condensed cd-kv-table">
+                <tbody>
+                <tr>
+                    <th>Decision ID</th><td><code>{{row.decisionId || '-'}}</code></td>
+                    <th>Request ID</th><td><code>{{row.requestId || '-'}}</code></td>
+                </tr>
+                <tr>
+                    <th>Loan ID</th><td>{{row.loanId || '-'}}</td>
+                    <th>Customer Ref</th><td><code>{{row.customerRef || '-'}}</code></td>
+                </tr>
+                <tr>
+                    <th>Decision Scenario</th><td>{{row.decisionScenario || '-'}}</td>
+                    <th>Tranche Number</th><td>{{row.trancheNumber !== null && row.trancheNumber !== undefined ? row.trancheNumber : '-'}}</td>
+                </tr>
+                <tr>
+                    <th>Policy Version</th><td>{{row.policyVersion || '-'}}</td>
+                    <th>Model Version</th><td>{{row.modelVersion || '-'}}</td>
+                </tr>
+                <tr>
+                    <th>Decision Timestamp</th><td>{{row.decisionTimestamp || '-'}}</td>
+                    <th>CBS Received At</th><td>{{row.createdOn | date:'medium'}}</td>
+                </tr>
+                <tr>
+                    <th>Score / Risk Tier</th>
+                    <td>{{row.score !== null && row.score !== undefined ? row.score : '-'}} <span ng-if="row.riskTier">&middot; {{row.riskTier}}</span></td>
+                    <th>Provider / Latency</th>
+                    <td>{{row.provider || '-'}} <span ng-if="row.replyMs !== null && row.replyMs !== undefined">&middot; {{row.replyMs}} ms</span></td>
+                </tr>
+                <tr ng-if="row.requestHash || row.replyHash">
+                    <th>Payload Integrity</th>
+                    <td colspan="3">
+                        <span class="label" ng-class="row.integrity == 'INTACT' ? 'label-success' : 'label-danger'" ng-if="row.integrity">{{row.integrity}}</span>
+                        <span class="text-muted small" ng-if="row.requestHash"> Req SHA-256: <code>{{row.requestHash | limitTo:16}}...</code></span>
+                        <span class="text-muted small" ng-if="row.replyHash"> Reply SHA-256: <code>{{row.replyHash | limitTo:16}}...</code></span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="panel panel-danger">
+                        <div class="panel-heading"><strong>Failed Rules</strong> <span class="badge pull-right">{{failedRules.items.length}}</span></div>
+                        <div class="panel-body">
+                            <span class="text-muted" ng-if="failedRules.state == 'missing'">Not provided by engine</span>
+                            <span class="text-muted" ng-if="failedRules.state == 'empty'">None</span>
+                            <ul class="cd-rule-list" ng-if="failedRules.state == 'items'">
+                                <li ng-repeat="item in failedRules.items track by $index">
+                                    <strong>{{item.name}}</strong><span class="text-muted" ng-if="item.detail"> &mdash; {{item.detail}}</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="panel panel-success">
+                        <div class="panel-heading"><strong>Passed Rules</strong> <span class="badge pull-right">{{passedRules.items.length}}</span></div>
+                        <div class="panel-body">
+                            <span class="text-muted" ng-if="passedRules.state == 'missing'">Not provided by engine</span>
+                            <span class="text-muted" ng-if="passedRules.state == 'empty'">None</span>
+                            <ul class="cd-rule-list" ng-if="passedRules.state == 'items'">
+                                <li ng-repeat="item in passedRules.items track by $index">
+                                    <strong>{{item.name}}</strong><span class="text-muted" ng-if="item.detail"> &mdash; {{item.detail}}</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="panel panel-default">
+                        <div class="panel-heading"><strong>Not Applicable Rules</strong> <span class="badge pull-right">{{notApplicableRules.items.length}}</span></div>
+                        <div class="panel-body">
+                            <span class="text-muted" ng-if="notApplicableRules.state == 'missing'">Not provided by engine</span>
+                            <span class="text-muted" ng-if="notApplicableRules.state == 'empty'">None</span>
+                            <ul class="cd-rule-list" ng-if="notApplicableRules.state == 'items'">
+                                <li ng-repeat="item in notApplicableRules.items track by $index">
+                                    <strong>{{item.name}}</strong><span class="text-muted" ng-if="item.detail"> &mdash; {{item.detail}}</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="panel panel-warning">
+                        <div class="panel-heading"><strong>Deferred Rules</strong> <span class="badge pull-right">{{deferredRules.items.length}}</span></div>
+                        <div class="panel-body">
+                            <span class="text-muted" ng-if="deferredRules.state == 'missing'">Not provided by engine</span>
+                            <span class="text-muted" ng-if="deferredRules.state == 'empty'">None</span>
+                            <ul class="cd-rule-list" ng-if="deferredRules.state == 'items'">
+                                <li ng-repeat="item in deferredRules.items track by $index">
+                                    <strong>{{item.name}}</strong><span class="text-muted" ng-if="item.detail"> &mdash; {{item.detail}}</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="panel panel-default">
+                        <div class="panel-heading"><strong>Failure Reasons</strong> <span class="badge pull-right">{{failureReasons.items.length}}</span></div>
+                        <div class="panel-body">
+                            <span class="text-muted" ng-if="failureReasons.state == 'missing'">Not provided by engine</span>
+                            <span class="text-muted" ng-if="failureReasons.state == 'empty'">None</span>
+                            <ul class="cd-rule-list" ng-if="failureReasons.state == 'items'">
+                                <li ng-repeat="item in failureReasons.items track by $index">{{item.name}}<span class="text-muted" ng-if="item.detail"> &mdash; {{item.detail}}</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="panel panel-default">
+                        <div class="panel-heading"><strong>Missing Fields</strong> <span class="badge pull-right">{{missingFields.items.length}}</span></div>
+                        <div class="panel-body">
+                            <span class="text-muted" ng-if="missingFields.state == 'missing'">Not provided by engine</span>
+                            <span class="text-muted" ng-if="missingFields.state == 'empty'">None</span>
+                            <ul class="cd-rule-list" ng-if="missingFields.state == 'items'">
+                                <li ng-repeat="item in missingFields.items track by $index"><code>{{item.name}}</code><span class="text-muted" ng-if="item.detail"> &mdash; {{item.detail}}</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 8px;">
+                <a href="" ng-click="showRaw = !showRaw">
+                    <i class="fa" ng-class="showRaw ? 'fa-caret-down' : 'fa-caret-right'"></i>
+                    {{'label.creditdecision.record.payload' | translate}}
+                </a>
+                <div class="row" ng-if="showRaw" style="margin-top: 8px;">
+                    <div class="col-md-6">
+                        <h5>{{'label.creditdecision.log.entry.request' | translate}}</h5>
+                        <pre style="max-height: 280px; overflow: auto;">{{loading ? '...' : (request || '-')}}</pre>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>{{'label.creditdecision.log.entry.reply' | translate}}</h5>
+                        <pre style="max-height: 280px; overflow: auto;">{{loading ? '...' : (reply || '-')}}</pre>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-default" ng-click="close()">{{'label.creditdecision.button.close' | translate}}</button>
+            <button class="btn btn-default" ng-click="close()">{{'label.button.close' | translate}}</button>
         </div>
     </script>
 </div>
