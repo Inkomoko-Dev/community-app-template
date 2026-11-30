@@ -7,6 +7,7 @@
     ];
     var CUSTOM = { code: 'CUSTOM', value: 'Custom', repaymentEvery: null, repaymentFrequencyType: null };
     var TYPE_NAMES = { Days: 0, Weeks: 1, Months: 2, Years: 3 };
+    var TYPE_LABELS = ['Days', 'Weeks', 'Months', 'Years'];
 
     function parseInstallmentCount(value) {
         if (!/^\d+$/.test(String(value).trim())) {
@@ -106,7 +107,7 @@
                     resolvedType = this.resolveTypeId(typeValue);
                 }
                 var code = this.codeFrom(every, resolvedType);
-                if (code !== 'CUSTOM') {
+                if (code && code !== 'CUSTOM') {
                     return _.find(this.presets, function (item) {
                         return item.code === code;
                     }).value;
@@ -115,6 +116,7 @@
                 if (!unit && typeof typeId === 'object' && typeId && typeId.value) {
                     unit = typeId.value;
                 }
+                unit = unit || TYPE_LABELS[resolvedType];
                 if (every && unit) {
                     return every + ' ' + unit;
                 }

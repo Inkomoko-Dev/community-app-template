@@ -621,23 +621,23 @@
 
                 <div class="col-sm-2">
                     <select id="repaymentFrequencyPreset" class="form-control"
-                            ng-model="repaymentFrequencyPreset"
+                            ng-model="repaymentFrequencySelection.preset"
                             ng-options="preset.code as preset.value for preset in repaymentFrequencyPresets"
-                            ng-change="onRepaymentFrequencyPresetChange()">
+                            ng-change="onRepaymentFrequencyPresetChange(repaymentFrequencySelection.preset)">
                     </select>
                 </div>
-                <div class="col-sm-2" ng-if="repaymentFrequencyPreset === 'CUSTOM'">
+                <div class="col-sm-2" ng-if="repaymentFrequencySelection.preset === 'CUSTOM'">
                     <input id="repaymentEvery" name="repaymentEvery" class="form-control" type="text"
                            ng-model="formData.repaymentEvery" required  late-validate number-only-format />
                 </div>
-                <div class="col-sm-2" ng-if="repaymentFrequencyPreset === 'CUSTOM'">
+                <div class="col-sm-2" ng-if="repaymentFrequencySelection.preset === 'CUSTOM'">
                     <select id="repaymentFrequencyType" class="form-control"
                             ng-model="formData.repaymentFrequencyType"
                             ng-options="repaymentFrequencyType.id as repaymentFrequencyType.value for repaymentFrequencyType in product.repaymentFrequencyTypeOptions"
                             ng-change = "loanproduct.repaymentFrequencyOption.value = formValue(product.repaymentFrequencyTypeOptions,formData.repaymentFrequencyType)"
                             value="{{repaymentFrequencyType.id}}"></select>
                 </div>
-                <div class="col-sm-3" ng-show="repaymentFrequencyPreset !== 'CUSTOM' && formData.numberOfRepayments && formData.repaymentEvery">
+                <div class="col-sm-3" ng-show="repaymentFrequencySelection.preset !== 'CUSTOM' && formData.numberOfRepayments && formData.repaymentEvery">
                     <span class="form-control-static">{{ 'label.input.repaymentfrequency.impliedterm' | translate }}:
                         {{formData.numberOfRepayments * formData.repaymentEvery}} {{ 'label.input.months' | translate }}</span>
                 </div>
