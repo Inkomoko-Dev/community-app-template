@@ -1983,7 +1983,20 @@
                 return false;
             };
 
+            var mfiForm;
+            scope.registerMfiForm = function (form) {
+                mfiForm = form;
+            };
+
+            scope.hasInvalidMfiCode = function () {
+                var control = mfiForm && mfiForm.mfiCode;
+                return !!(scope.isMfiCodeAccepted() && !scope.isMfiCodeReadOnly() && control && control.$invalid);
+            };
+
             scope.submit = function () {
+                if (!scope.isReject && scope.hasInvalidMfiCode()) {
+                    return;
+                }
                 scope.processDate = false;
                 scope.error = null;
                 scope.errorStatus = null;
@@ -2055,6 +2068,13 @@
 
                 if (!scope.isMfiCodeAccepted()) {
                     delete submitData.mfiCode;
+                } else if (scope.action === "approveDisbursement" || scope.action === "disbursementapproval") {
+                    var postingMfi = mfiForm && mfiForm.mfiCode;
+                    if (postingMfi && postingMfi.$dirty) {
+                        submitData.mfiCode = (submitData.mfiCode || '').trim();
+                    } else {
+                        delete submitData.mfiCode;
+                    }
                 }
 
                 // Clean up FX details separately from payment recipient details.
@@ -2622,6 +2642,9 @@
             };
 
             scope.submitDatatable = function () {
+                if (!scope.isReject && scope.hasInvalidMfiCode()) {
+                    return;
+                }
                 if (scope.datatables) {
                     asyncLoop(Object.keys(scope.entityformData.datatables).length, function (loop) {
                         var cnt = loop.iteration();
