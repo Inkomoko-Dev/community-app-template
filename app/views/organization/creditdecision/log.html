@@ -94,6 +94,17 @@
                 </div>
             </form>
 
+            <div class="alert alert-info cd-loan-banner" ng-if="loanFilter()" id="cd-log-loan">
+                <i class="fa fa-user"></i>&nbsp;{{'label.creditdecision.log.loan.showing' | translate:{id: loanFilter()} }}
+                <a class="pull-right" ng-click="clearLoan()" id="cd-log-loan-clear">{{'label.creditdecision.log.loan.clear' | translate}}</a>
+                <a class="pull-right" ng-href="#/viewloanaccount/{{loanFilter()}}" style="margin-right: 14px;">{{'label.creditdecision.log.loan.open' | translate}}</a>
+            </div>
+
+            <div class="alert alert-danger" ng-if="exportError" id="cd-log-export-error">
+                <button type="button" class="close" ng-click="exportError = null">&times;</button>
+                {{exportError}}
+            </div>
+
             <div class="cd-summary" ng-if="loaded">
                 <span class="cd-muted" ng-if="total">{{'label.creditdecision.log.page.range' | translate:range}}</span>
                 <span ng-if="isFiltered()">
@@ -121,7 +132,8 @@
                         <td>
                             <strong>{{row.applicationRef}}</strong>
                             <span class="cd-sub cd-mono">
-                                <span ng-if="row.loanId">Loan #{{row.loanId}}</span>
+                                <a ng-if="row.loanId" ng-href="#/creditdecision/log?loanId={{row.loanId}}" ng-click="$event.stopPropagation()"
+                                   title="{{'label.creditdecision.log.loan.filter' | translate}}">Loan #{{row.loanId}}</a>
                                 <span ng-if="row.loanId && row.customerRef"> &middot; </span>
                                 <span ng-if="row.customerRef">{{row.customerRef}}</span>
                             </span>
@@ -361,7 +373,7 @@
                 </div>
             </div>
 
-            <div style="margin-top: 8px;">
+            <div style="margin-top: 8px;" ng-if="payloadsShown">
                 <a href="" ng-click="showRaw = !showRaw">
                     <i class="fa" ng-class="showRaw ? 'fa-caret-down' : 'fa-caret-right'"></i>
                     {{'label.creditdecision.record.payload' | translate}}
@@ -377,6 +389,9 @@
                     </div>
                 </div>
             </div>
+            <p class="text-muted small" style="margin-top: 8px;" ng-if="!loading && !payloadsShown" id="cd-log-payload-hidden">
+                {{'label.creditdecision.log.payload.hidden' | translate}}
+            </p>
         </div>
         <div class="modal-footer">
             <button class="btn btn-default" ng-click="close()">{{'label.button.close' | translate}}</button>

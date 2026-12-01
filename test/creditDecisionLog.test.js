@@ -96,3 +96,20 @@ test('parseRuleList distinguishes missing, empty and structured rule items (CGLT
     assert.equal(parsed.items[0].detail, '34 years');
     assert.equal(parsed.items[1].name, 'CRB_CLEAR');
 });
+
+test('a loan filter is sent as loanId, only when it is a positive whole number (CGLT-883)', function () {
+    assert.equal(log.loanId(' 42 '), 42);
+    assert.equal(log.loanId('0'), null);
+    assert.equal(log.loanId('4x2'), null);
+    assert.equal(log.loanId('-3'), null);
+    assert.equal(log.loanId(undefined), null);
+    assert.equal(log.query({loanId: '42'}, 1, 25).loanId, 42);
+    assert.equal(log.query({loanId: 'abc'}, 1, 25).loanId, undefined);
+    assert.equal(log.query(log.blank(), 1, 25).loanId, undefined);
+});
+
+test('a loan filter counts as an active filter', function () {
+    assert.equal(log.activeCount({loanId: '42'}), 1);
+    assert.equal(log.isFiltered({loanId: '42'}), true);
+    assert.equal(log.isFiltered({loanId: ''}), false);
+});

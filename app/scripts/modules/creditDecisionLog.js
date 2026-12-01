@@ -26,6 +26,7 @@
             modelVersion: '',
             assessmentStatus: '',
             trancheNumber: '',
+            loanId: '',
             from: '',
             to: '',
             sort: 'date_desc'
@@ -34,6 +35,12 @@
 
     function text(value) {
         return value === undefined || value === null ? '' : String(value).trim();
+    }
+
+    // a loan id from the page address or the filter; anything that is not a positive whole number is ignored
+    function loanId(value) {
+        var t = text(value);
+        return /^[0-9]{1,18}$/.test(t) && parseInt(t, 10) > 0 ? parseInt(t, 10) : null;
     }
 
     function day(value) {
@@ -71,6 +78,9 @@
         if (text(f.trancheNumber) !== '' && !isNaN(parseInt(f.trancheNumber, 10))) {
             q.trancheNumber = parseInt(f.trancheNumber, 10);
         }
+        if (loanId(f.loanId)) {
+            q.loanId = loanId(f.loanId);
+        }
         var from = day(f.from);
         var to = day(f.to);
         if (from) {
@@ -89,7 +99,7 @@
     function activeCount(filter) {
         var f = filter || {};
         var n = 0;
-        ['profileId', 'mode', 'search', 'reason', 'riskTier', 'modelVersion', 'assessmentStatus', 'trancheNumber'].forEach(function (key) {
+        ['profileId', 'mode', 'search', 'reason', 'riskTier', 'modelVersion', 'assessmentStatus', 'trancheNumber', 'loanId'].forEach(function (key) {
             if (text(f[key])) {
                 n++;
             }
@@ -229,6 +239,7 @@
         OUTCOMES: OUTCOMES,
         ASSESSMENT_STATUSES: ASSESSMENT_STATUSES,
         blank: blank,
+        loanId: loanId,
         query: query,
         activeCount: activeCount,
         isFiltered: isFiltered,
