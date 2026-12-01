@@ -68,7 +68,8 @@
                                 {{'label.anchor.loanclassification' | translate}}</h5>
                             <p class="list-group-item-text">{{'label.view.loanclassification' | translate}}</p>
                         </a>
-                        <a class="list-group-item" href="#/creditdecision" has-permission='READ_CREDITDECISION'>
+                        <a class="list-group-item" href="#/creditdecision"
+                           ng-show="hasPermission('READ_CREDITDECISION') || hasPermission('CREATE_CREDITDECISION') || hasPermission('APPROVE_CREDITDECISION') || hasPermission('ACTIVATE_CREDITDECISION_CHECKER')">
                             <h5 class="list-group-item-heading"><i class="fa fa-sliders fa fa-large"></i>&nbsp;&nbsp;
                                 {{'label.anchor.creditdecision' | translate}}</h5>
                             <p class="list-group-item-text">{{'label.view.creditdecision' | translate}}</p>

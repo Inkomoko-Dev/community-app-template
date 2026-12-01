@@ -45,12 +45,32 @@
                 });
             }
 
+            scope.canApprove = function () {
+                return scope.hasPermission('APPROVE_CREDITDECISION') || scope.hasPermission('ACTIVATE_CREDITDECISION_CHECKER');
+            };
+
+            function sameUser(name) {
+                var me = scope.currentSession && scope.currentSession.user && scope.currentSession.user.username;
+                return !!name && !!me && name.toLowerCase() === me.toLowerCase();
+            }
+
+            // The person who prepared or sent a version cannot approve or reject it, whatever their permissions (CGLT-886).
+            // The server refuses it too; this only keeps the button from being offered.
+            scope.canDecide = function () {
+                return scope.canApprove() && !sameUser(scope.pending && scope.pending.preparedBy) && !sameUser(scope.pending && scope.pending.submittedBy);
+            };
+
+            // The person who asked for Live cannot approve it. A second person does.
+            scope.canDecideLive = function () {
+                return scope.canApprove() && !sameUser(scope.profile && scope.profile.pendingBy);
+            };
+
             function select(versionNo) {
                 scope.version = _.find(scope.profile.versions, function (v) {
                     return v.versionNo === versionNo;
                 }) || scope.profile.versions[0];
                 scope.versionNo = scope.version.versionNo;
-                scope.editable = scope.version.status === 'DRAFT';
+                scope.editable = scope.version.status === 'DRAFT' && scope.hasPermission('CREATE_CREDITDECISION');
                 scope.edit = {
                     params: angular.copy(scope.version.params),
                     productIds: angular.copy(scope.version.productIds),
