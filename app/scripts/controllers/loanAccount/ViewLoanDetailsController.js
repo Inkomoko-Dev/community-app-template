@@ -74,6 +74,8 @@
                     return;
                 }
                 var mine = ++creditDecisionReqNo;
+                // clear what was shown before: an assessment of another loan, or an earlier state of this one, must not show while this loads
+                scope.creditDecision = null;
                 scope.creditDecisionLoading = true;
                 scope.creditDecisionError = false;
                 resourceFactory.creditDecisionLoanResource.get({loanId: targetLoanId}, function (data) {

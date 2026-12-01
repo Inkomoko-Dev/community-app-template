@@ -138,6 +138,9 @@
                 return Log.isFiltered(scope.filter);
             };
 
+            // the export is capped by the server at this many rows, whatever the page size
+            scope.exportLimit = 5000;
+
             scope.exportExcel = function () {
                 scope.exporting = true;
                 var params = Log.query(scope.filter, 1, 100);

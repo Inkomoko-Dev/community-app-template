@@ -20,6 +20,12 @@
                     <i class="fa" ng-class="exporting ? 'fa-spinner fa-spin' : 'fa-file-excel-o'"></i>&nbsp;
                     {{'label.creditdecision.log.export.excel' | translate}}
                 </button>
+                <span class="cd-muted small" id="cd-log-export-limit" ng-if="total <= exportLimit">
+                    {{'label.creditdecision.log.export.limit' | translate:{limit: exportLimit} }}
+                </span>
+                <span class="text-warning small" id="cd-log-export-capped" ng-if="total > exportLimit">
+                    {{'label.creditdecision.log.export.capped' | translate:{limit: exportLimit, total: total} }}
+                </span>
             </div>
 
             <form class="cd-filterbar" ng-submit="refilter()">
