@@ -38,7 +38,7 @@
             <div class="cd-note warn" ng-if="profile.pendingMode">
                 <span>{{'label.creditdecision.banner.liverequested' | translate:{by: profile.pendingBy, on: (profile.pendingOn | date:'medium')} }}</span>
                 <span>
-                    <a class="btn btn-primary btn-sm" ng-click="approveMode()" ng-if="canApprove()">{{'label.creditdecision.button.approvelive' | translate}}</a>
+                    <a class="btn btn-primary btn-sm" ng-click="approveMode()" ng-if="canDecideLive()">{{'label.creditdecision.button.approvelive' | translate}}</a>
                     <a class="btn btn-default btn-sm" ng-click="cancelMode()" ng-if="canApprove()">{{'label.creditdecision.button.cancellive' | translate}}</a>
                 </span>
             </div>
@@ -230,10 +230,10 @@
                         </li>
                     </ul>
                     <div style="margin-top: 12px;">
-                        <button class="btn btn-primary btn-sm" ng-click="approve()" ng-if="canApprove()">
+                        <button class="btn btn-primary btn-sm" ng-click="approve()" ng-if="canDecide()">
                             {{'label.creditdecision.button.approve' | translate}}
                         </button>
-                        <button class="btn btn-default btn-sm" ng-click="reject()" ng-if="canApprove()">{{'label.creditdecision.button.reject' | translate}}</button>
+                        <button class="btn btn-default btn-sm" ng-click="reject()" ng-if="canDecide()">{{'label.creditdecision.button.reject' | translate}}</button>
                         <button class="btn btn-link btn-sm" ng-click="withdraw()" has-permission="CREATE_CREDITDECISION">{{'label.creditdecision.button.withdraw' | translate}}</button>
                     </div>
                 </div>
