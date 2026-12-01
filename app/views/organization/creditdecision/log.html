@@ -145,7 +145,7 @@
                         </td>
                         <td>
                             <span ng-if="row.decision" class="label" ng-class="decisionLabelClass(row.decision)">
-                                {{'label.creditdecision.decision.' + row.decision | translate}}
+                                {{'label.creditdecision.decision.' + decisionCode(row.decision) | translate}}
                             </span>
                             <span ng-if="!row.decision" class="label label-default">
                                 {{'label.creditdecision.log.status.' + row.status | translate}}
@@ -220,7 +220,7 @@
                         <div class="col-sm-4">
                             <div class="text-muted small">{{'label.creditdecision.log.col.decision' | translate}}</div>
                             <div style="margin-top: 4px;">
-                                <span ng-if="row.decision" class="label" ng-class="decisionLabelClass(row.decision)">{{'label.creditdecision.decision.' + row.decision | translate}}</span>
+                                <span ng-if="row.decision" class="label" ng-class="decisionLabelClass(row.decision)">{{'label.creditdecision.decision.' + decisionCode(row.decision) | translate}}</span>
                                 <span ng-if="!row.decision" class="label label-default">{{'label.creditdecision.log.status.' + row.status | translate}}</span>
                             </div>
                         </div>

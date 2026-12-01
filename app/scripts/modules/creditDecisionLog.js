@@ -221,9 +221,27 @@
         return row && row.kind === 'FAILED' ? 'nogo' : 'review';
     }
 
+    function normaliseDecision(decision) {
+        if (!decision) {
+            return '';
+        }
+        var d = String(decision).trim().toUpperCase();
+        if (d === 'GO') {
+            return 'AUTO_APPROVE';
+        }
+        if (d === 'REVIEW') {
+            return 'IC_REVIEW_REQUIRED';
+        }
+        if (d === 'NO-GO' || d === 'NO_GO') {
+            return 'INELIGIBLE';
+        }
+        return d;
+    }
+
     return {
         exceptionNext: exceptionNext,
         exceptionDot: exceptionDot,
+        normaliseDecision: normaliseDecision,
         PAGE_SIZES: PAGE_SIZES,
         SORTS: SORTS,
         OUTCOMES: OUTCOMES,

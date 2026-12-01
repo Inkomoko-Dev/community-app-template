@@ -40,14 +40,19 @@
                 return {'': c.total, 'AUTO_APPROVE': c.autoApprove, 'IC_REVIEW_REQUIRED': c.icReview, 'INELIGIBLE': c.ineligible, 'HELD': c.held, 'AWAITING': c.awaiting}[tab];
             };
 
+            scope.decisionCode = function (decision) {
+                return Log.normaliseDecision(decision);
+            };
+
             scope.decisionLabelClass = function (decision) {
-                if (decision === 'AUTO_APPROVE') {
+                var d = Log.normaliseDecision(decision);
+                if (d === 'AUTO_APPROVE') {
                     return 'label-success';
                 }
-                if (decision === 'IC_REVIEW_REQUIRED') {
+                if (d === 'IC_REVIEW_REQUIRED') {
                     return 'label-warning';
                 }
-                if (decision === 'INELIGIBLE') {
+                if (d === 'INELIGIBLE') {
                     return 'label-danger';
                 }
                 return 'label-default';
@@ -174,6 +179,7 @@
                         $scope.row = row;
                         $scope.loading = true;
                         $scope.showRaw = false;
+                        $scope.decisionCode = scope.decisionCode;
                         $scope.decisionLabelClass = scope.decisionLabelClass;
                         $scope.assessmentLabelClass = scope.assessmentLabelClass;
 
