@@ -9,6 +9,9 @@
         CreditDecisionRecordDirective: function ($translate) {
             var template =
                 '<div class="cd cd-record" ng-if="has()">' +
+                '  <div class="text-right" ng-if="status.loanId" style="margin-bottom: 8px;">' +
+                '    <a ng-href="#/creditdecision/log?loanId={{status.loanId}}" id="cd-record-log">{{\'label.creditdecision.record.viewlog\' | translate}}</a>' +
+                '  </div>' +
                 '  <table class="table table-striped table-bordered cd-table" ng-if="!compact">' +
                 '    <tr><th class="table-bold-loan">{{\'label.creditdecision.page.decision\' | translate}}</th><td><span class="label cd-decision" ng-class="labelClass()" id="cd-record-decision">{{decisionKey() | translate}}</span></td></tr>' +
                 '    <tr ng-if="status.riskTier" id="cd-record-tier"><th class="table-bold-loan">{{\'label.creditdecision.page.risktier\' | translate}}</th><td>{{status.riskTier}}</td></tr>' +

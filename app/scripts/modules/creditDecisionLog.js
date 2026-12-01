@@ -7,19 +7,40 @@
 })(typeof window !== 'undefined' ? window : global, function () {
     /*
      * Pure helpers for the decision log page: which filters are active, the query
-     * sent to the server, and the numbers shown around the pager.
+     * sent to the server, rule-array parsing (distinguishing missing vs empty), and pagination.
      */
 
     var PAGE_SIZES = [10, 25, 50, 100];
     var SORTS = ['date_desc', 'date_asc', 'score_desc', 'score_asc'];
     var OUTCOMES = ['', 'AUTO_APPROVE', 'IC_REVIEW_REQUIRED', 'INELIGIBLE', 'HELD', 'AWAITING', 'NONE'];
+    var ASSESSMENT_STATUSES = ['COMPLETED', 'INCOMPLETE', 'FAILED'];
 
     function blank() {
-        return {outcome: '', profileId: null, mode: '', search: '', reason: '', riskTier: '', modelVersion: '', from: '', to: '', sort: 'date_desc'};
+        return {
+            outcome: '',
+            profileId: null,
+            mode: '',
+            search: '',
+            reason: '',
+            riskTier: '',
+            modelVersion: '',
+            assessmentStatus: '',
+            trancheNumber: '',
+            loanId: '',
+            from: '',
+            to: '',
+            sort: 'date_desc'
+        };
     }
 
     function text(value) {
         return value === undefined || value === null ? '' : String(value).trim();
+    }
+
+    // a loan id from the page address or the filter; anything that is not a positive whole number is ignored
+    function loanId(value) {
+        var t = text(value);
+        return /^[0-9]{1,18}$/.test(t) && parseInt(t, 10) > 0 ? parseInt(t, 10) : null;
     }
 
     function day(value) {
@@ -49,11 +70,17 @@
         if (f.profileId) {
             q.profileId = f.profileId;
         }
-        ['mode', 'search', 'reason', 'riskTier', 'modelVersion'].forEach(function (key) {
+        ['mode', 'search', 'reason', 'riskTier', 'modelVersion', 'assessmentStatus'].forEach(function (key) {
             if (text(f[key])) {
                 q[key] = text(f[key]);
             }
         });
+        if (text(f.trancheNumber) !== '' && !isNaN(parseInt(f.trancheNumber, 10))) {
+            q.trancheNumber = parseInt(f.trancheNumber, 10);
+        }
+        if (loanId(f.loanId)) {
+            q.loanId = loanId(f.loanId);
+        }
         var from = day(f.from);
         var to = day(f.to);
         if (from) {
@@ -72,7 +99,7 @@
     function activeCount(filter) {
         var f = filter || {};
         var n = 0;
-        ['profileId', 'mode', 'search', 'reason', 'riskTier', 'modelVersion'].forEach(function (key) {
+        ['profileId', 'mode', 'search', 'reason', 'riskTier', 'modelVersion', 'assessmentStatus', 'trancheNumber', 'loanId'].forEach(function (key) {
             if (text(f[key])) {
                 n++;
             }
@@ -133,9 +160,56 @@
     }
 
     /*
-     * The exception queue: what is wrong with each application, and what happens next. FAILED means the engine gave no
-     * usable reply, HELD that details are missing, STUCK that a send began and never finished.
+     * Parses a JSON array column while distinguishing absent/unavailable (null/undefined) from empty ([]).
+     * Each item is normalised into {name, detail} so strings and structured rule objects render cleanly.
      */
+    function parseRuleList(jsonText) {
+        if (jsonText === null || jsonText === undefined || jsonText === '') {
+            return {state: 'missing', items: []};
+        }
+        try {
+            var parsed = typeof jsonText === 'string' ? JSON.parse(jsonText) : jsonText;
+            if (!Array.isArray(parsed)) {
+                return {state: 'missing', items: []};
+            }
+            if (!parsed.length) {
+                return {state: 'empty', items: []};
+            }
+            var items = parsed.map(function (entry) {
+                if (typeof entry === 'string' || typeof entry === 'number' || typeof entry === 'boolean') {
+                    return {name: String(entry), detail: ''};
+                }
+                if (entry && typeof entry === 'object') {
+                    var name = entry.rule || entry.name || entry.code || entry.field || entry.check || entry.id || JSON.stringify(entry);
+                    var parts = [];
+                    if (entry.evidence !== undefined && entry.evidence !== null && entry.evidence !== '') {
+                        parts.push(String(entry.evidence));
+                    }
+                    if (entry.actual !== undefined && entry.actual !== null && entry.actual !== '') {
+                        parts.push('Actual: ' + entry.actual);
+                    }
+                    if (entry.threshold !== undefined && entry.threshold !== null && entry.threshold !== '') {
+                        parts.push('Threshold: ' + entry.threshold);
+                    }
+                    if (entry.reason) {
+                        parts.push(String(entry.reason));
+                    }
+                    if (entry.message && entry.message !== name) {
+                        parts.push(String(entry.message));
+                    }
+                    if (entry.value !== undefined && entry.value !== null && entry.value !== '' && !parts.length) {
+                        parts.push(String(entry.value));
+                    }
+                    return {name: String(name), detail: parts.join(' · ')};
+                }
+                return {name: '-', detail: ''};
+            });
+            return {state: 'items', items: items};
+        } catch (e) {
+            return {state: 'items', items: [{name: String(jsonText), detail: ''}]};
+        }
+    }
+
     function exceptionNext(row) {
         var r = row || {};
         if (r.kind === 'HELD') {
@@ -163,12 +237,15 @@
         PAGE_SIZES: PAGE_SIZES,
         SORTS: SORTS,
         OUTCOMES: OUTCOMES,
+        ASSESSMENT_STATUSES: ASSESSMENT_STATUSES,
         blank: blank,
+        loanId: loanId,
         query: query,
         activeCount: activeCount,
         isFiltered: isFiltered,
         range: range,
         pages: pages,
-        prettify: prettify
+        prettify: prettify,
+        parseRuleList: parseRuleList
     };
 });
