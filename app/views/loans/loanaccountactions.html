@@ -485,7 +485,7 @@
 
                 <div ng-show="isTransaction && !(action === 'approve' && approveTranches)">
 
-                    <div class="form-group" ng-show="isMfiCodeAccepted()">
+                    <div class="form-group" ng-init="registerMfiForm(loanactionform)" ng-show="isMfiCodeAccepted()">
                         <label class="control-label col-sm-2" for="mfiCode">{{ 'label.anchor.mfiCode' | translate }}</label>
                         <div class="col-sm-3">
                             <input id="mfiCode" type="text" name="mfiCode" ng-model="formData.mfiCode"
@@ -1001,7 +1001,7 @@
 
                             <button id="save" type="submit"
                                     has-permission='{{taskPermissionName}}'
-                                    ng-disabled="isFormLoading()"
+                                    ng-disabled="hasInvalidMfiCode() || isFormLoading()"
                                     wz-next class="btn btn-primary">
                                 {{ 'label.button.save' | translate }}
                             </button>
@@ -1100,7 +1100,7 @@
                                     translate}}
                                 </button>
                                 <button id="save" type="submit" has-permission='{{taskPermissionName}}' wz-next class="btn btn-primary"
-                                        ng-disabled="isFormLoading()
+                                        ng-disabled="hasInvalidMfiCode() || isFormLoading()
                                             || (action === 'editdisbursedate' && loanactionform.updatedPrincipal.$invalid)
                                             || ((action === 'approve' || action === 'adddisbursedetails') && tranchePrincipalMismatch)">{{
                                     'label.button.save' | translate}}

@@ -91,6 +91,22 @@ describe("Payment type is required on payments", function () {
         expect(pending.transactionSave).toBeUndefined();
     });
 
+    it("does not submit a repayment when Angular has dropped the invalid MFI model value", function () {
+        createController('repayment');
+        pending.template.success({date: [2026, 11, 25], amount: 100, paymentTypeOptions: paymentTypes});
+        var form = {mfiCode: {$invalid: true, $viewValue: 'MFI@01'}};
+        scope.registerMfiForm(form);
+
+        expect(scope.hasInvalidMfiCode()).toBe(true);
+        scope.submit();
+        expect(pending.transactionSave).toBeUndefined();
+
+        form.mfiCode.$invalid = false;
+        scope.formData.mfiCode = 'MFI-01';
+        scope.submit();
+        expect(pending.transactionSave.body.mfiCode).toBe('MFI-01');
+    });
+
     it("tells the user to refresh when the payment types did not load", function () {
         createController('repayment');
         pending.template.success({date: [2026, 11, 25], amount: 311000});
