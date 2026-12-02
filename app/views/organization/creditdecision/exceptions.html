@@ -72,8 +72,13 @@
                                     ng-disabled="row.busy" ng-click="approveOverride(row)">
                                 {{'label.creditdecision.exceptions.approve' | translate}}
                             </button>
+                            <button type="button" class="btn btn-warning btn-sm" has-permission='APPROVE_CREDITDECISIONEXCEPTIONOVERRIDE'
+                                    ng-if="!isOverrideMaker(row)"
+                                    ng-disabled="row.busy" ng-click="rejectOverride(row)">
+                                {{'label.creditdecision.exceptions.reject' | translate}}
+                            </button>
                             <button type="button" class="btn btn-default btn-sm"
-                                    ng-if="isOverrideMaker(row) || hasPermission('APPROVE_CREDITDECISIONEXCEPTIONOVERRIDE')"
+                                    ng-if="isOverrideMaker(row)"
                                     ng-disabled="row.busy" ng-click="cancelOverride(row)">
                                 {{'label.creditdecision.exceptions.cancel' | translate}}
                             </button>

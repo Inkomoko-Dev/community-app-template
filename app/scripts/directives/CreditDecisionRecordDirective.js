@@ -24,6 +24,7 @@
                 '    <tr><th class="table-bold-loan">{{\'label.creditdecision.page.sent\' | translate}}</th><td>{{status.requestedBy || \'-\'}}<span ng-if="status.requestedOn"> &middot; {{status.requestedOn | date:\'medium\'}}</span></td></tr>' +
                 '    <tr><th class="table-bold-loan">{{\'label.creditdecision.record.provider\' | translate}}</th><td>{{status.provider || \'-\'}} &middot; {{seconds()}}</td></tr>' +
                 '    <tr><th class="table-bold-loan">{{\'label.creditdecision.record.profile\' | translate}}</th><td>{{profile()}}</td></tr>' +
+                '    <tr ng-if="status.policyVersion || status.modelVersion" id="cd-record-policy"><th class="table-bold-loan">{{\'label.creditdecision.record.policyversion\' | translate}}</th><td>{{status.policyVersion || status.modelVersion || \'-\'}}</td></tr>' +
                 '  </table>' +
                 '  <div class="cd-record-payload" ng-if="status.requestJson || status.replyJson">' +
                 '    <a href="" id="cd-record-toggle" ng-click="open = !open"><i class="fa" ng-class="open ? \'fa-caret-down\' : \'fa-caret-right\'"></i> {{\'label.creditdecision.record.payload\' | translate}}</a>' +
@@ -31,6 +32,7 @@
                 '      <div class="col-md-6"><h5>{{\'label.creditdecision.record.request\' | translate}}</h5><pre id="cd-record-request">{{pretty(status.requestJson)}}</pre></div>' +
                 '      <div class="col-md-6"><h5>{{\'label.creditdecision.record.replyjson\' | translate}}</h5><pre id="cd-record-reply">{{pretty(status.replyJson)}}</pre></div>' +
                 '    </div>' +
+                '    <p class="cd-muted cd-small" ng-if="open">{{\'label.creditdecision.record.audithelp\' | translate}}</p>' +
                 '  </div>' +
                 '</div>';
 
