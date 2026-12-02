@@ -175,7 +175,7 @@
 .cd table.cd-exceptions-table .cd-ex-app { min-width: 120px; }
 .cd table.cd-exceptions-table .cd-ex-problem { min-width: 160px; max-width: 280px; }
 .cd table.cd-exceptions-table .cd-ex-last { white-space: nowrap; }
-.cd table.cd-exceptions-table .cd-ex-next { min-width: 260px; max-width: 420px; }
+.cd table.cd-exceptions-table .cd-ex-next { min-width: 280px; width: 34%; }
 .cd .cd-ex-guidance {
     color: #333;
     font-size: 13px;
@@ -188,10 +188,20 @@
 .cd .cd-ex-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
+    position: relative;
+    z-index: 2;
 }
-.cd .cd-ex-actions .btn { margin: 0; white-space: nowrap; }
+.cd .cd-ex-actions .btn {
+    margin: 0;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+/* Keep action buttons clear of neighbouring cells (CGLT-849 QA TC-17) */
+.cd table.cd-exceptions-table td.cd-ex-next {
+    overflow: visible;
+}
 
 /* Empty state */
 .cd .cd-empty { text-align: center; padding: 48px 0 40px; }

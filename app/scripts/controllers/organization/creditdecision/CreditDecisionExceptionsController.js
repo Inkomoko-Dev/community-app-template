@@ -16,16 +16,21 @@
             scope.next = Log.exceptionNext;
             scope.dot = Log.exceptionDot;
 
+            // Backend stores AppUser.username; LoggedInUser exposes it as .name (and sometimes .username).
             scope.currentUsername = function () {
-                return scope.currentSession && scope.currentSession.user && scope.currentSession.user.name
-                    ? scope.currentSession.user.name : '';
+                var user = scope.currentSession && scope.currentSession.user;
+                if (!user) {
+                    return '';
+                }
+                return user.name || user.username || '';
             };
 
             scope.isOverrideMaker = function (row) {
                 if (!row || !row.pendingOverrideBy) {
                     return false;
                 }
-                return row.pendingOverrideBy.toLowerCase() === scope.currentUsername().toLowerCase();
+                var me = scope.currentUsername();
+                return !!me && row.pendingOverrideBy.toLowerCase() === me.toLowerCase();
             };
 
             scope.load = function () {
@@ -71,6 +76,17 @@
                     {overrideId: row.pendingOverrideId, command: 'cancel'}, {}, scope.load, function () {
                         row.busy = false;
                     });
+            };
+
+            scope.rejectOverride = function (row) {
+                var note = window.prompt('Optional note for rejecting this override (leave blank for none):', '') || '';
+                row.busy = true;
+                resourceFactory.creditDecisionExceptionOverrideDecideResource.command(
+                    {overrideId: row.pendingOverrideId, command: 'reject'},
+                    {note: note.trim() || undefined},
+                    scope.load,
+                    function () { row.busy = false; }
+                );
             };
 
             scope.load();
