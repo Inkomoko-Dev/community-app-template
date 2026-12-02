@@ -255,10 +255,11 @@
 .cd .cd-changes li.add i { color: #5cb85c; }
 .cd .cd-changes li.rem i { color: #d9534f; }
 
-/* Sticky edit bar */
+/* Sticky edit bar — sit above policy inputs (CGLT-846 R3-42) */
 .cd .cd-editbar {
     position: sticky;
     bottom: 0;
+    z-index: 20;
     background: #fff;
     border-top: 1px solid #ddd;
     padding: 12px 0;
@@ -266,6 +267,11 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.06);
+}
+/* Keep the last policy/data rows clear of the sticky Save/Submit bar */
+.cd .cd-body.cd-body-edit {
+    padding-bottom: 72px;
 }
 
 /* KPI summary cards (Fineract panel style) */

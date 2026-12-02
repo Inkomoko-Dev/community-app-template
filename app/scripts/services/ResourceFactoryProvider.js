@@ -1428,6 +1428,9 @@
                         get: { method: 'GET', params: {} },
                         update: { method: 'PUT', params: {} }
                     }),
+                    creditDecisionConnectionHistoryResource: defineResource(apiVer + "/creditdecision/connection/history", {}, {
+                        getAll: { method: 'GET', params: {}, isArray: true }
+                    }),
                     creditDecisionLogResource: defineResource(apiVer + "/creditdecision/log", {}, {
                         get: { method: 'GET', params: {} }
                     }),
