@@ -1,6 +1,6 @@
 (function (module) {
     mifosX.controllers = _.extend(module, {
-        ViewCreditDecisionProfileController: function (scope, resourceFactory, routeParams, location, $uibModal, $translate, $timeout) {
+        ViewCreditDecisionProfileController: function (scope, resourceFactory, routeParams, location, $uibModal, $translate, $timeout, $rootScope) {
             var profileId = routeParams.profileId;
             var TABS = ['data', 'policy', 'scope', 'test', 'versions', 'history'];
             var Policy = CreditDecisionPolicy;
@@ -49,8 +49,15 @@
                 return scope.hasPermission('APPROVE_CREDITDECISION') || scope.hasPermission('ACTIVATE_CREDITDECISION_CHECKER');
             };
 
+            // LoggedInUser exposes the login as .name (not .username) — CGLT-846 R3-41
+            function currentUsername() {
+                var session = scope.currentSession || ($rootScope && $rootScope.currentSession);
+                var user = session && session.user;
+                return user && (user.name || user.username);
+            }
+
             function sameUser(name) {
-                var me = scope.currentSession && scope.currentSession.user && scope.currentSession.user.username;
+                var me = currentUsername();
                 return !!name && !!me && name.toLowerCase() === me.toLowerCase();
             }
 
@@ -638,7 +645,7 @@
             };
         }
     });
-    mifosX.ng.application.controller('ViewCreditDecisionProfileController', ['$scope', 'ResourceFactory', '$routeParams', '$location', '$uibModal', '$translate', '$timeout', mifosX.controllers.ViewCreditDecisionProfileController]).run(function ($log) {
+    mifosX.ng.application.controller('ViewCreditDecisionProfileController', ['$scope', 'ResourceFactory', '$routeParams', '$location', '$uibModal', '$translate', '$timeout', '$rootScope', mifosX.controllers.ViewCreditDecisionProfileController]).run(function ($log) {
         $log.info('ViewCreditDecisionProfileController initialized');
     });
 }(mifosX.controllers || {}));
