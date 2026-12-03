@@ -97,6 +97,15 @@ test('parseRuleList distinguishes missing, empty and structured rule items (CGLT
     assert.equal(parsed.items[1].name, 'CRB_CLEAR');
 });
 
+test('normaliseDecision maps legacy GO, REVIEW and NO-GO to canonical translation keys', function () {
+    assert.equal(log.normaliseDecision('GO'), 'AUTO_APPROVE');
+    assert.equal(log.normaliseDecision('REVIEW'), 'IC_REVIEW_REQUIRED');
+    assert.equal(log.normaliseDecision('NO-GO'), 'INELIGIBLE');
+    assert.equal(log.normaliseDecision('NO_GO'), 'INELIGIBLE');
+    assert.equal(log.normaliseDecision('AUTO_APPROVE'), 'AUTO_APPROVE');
+    assert.equal(log.normaliseDecision(null), '');
+});
+
 test('a loan filter is sent as loanId, only when it is a positive whole number (CGLT-883)', function () {
     assert.equal(log.loanId(' 42 '), 42);
     assert.equal(log.loanId('0'), null);

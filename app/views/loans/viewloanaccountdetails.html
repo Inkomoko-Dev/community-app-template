@@ -1793,8 +1793,8 @@
                             </div>
                         </div>
                     </uib-tab>
-                    <uib-tab ng-show="creditDecisionHasRecord()" heading="{{'label.creditdecision.tab' | translate}}">
-                        <credit-decision-record status="creditDecision"></credit-decision-record>
+                    <uib-tab heading="{{'label.creditdecision.tab' | translate}}" select="reloadCreditDecision()">
+                        <credit-decision-record status="creditDecision" loading="creditDecisionLoading" error="creditDecisionError" on-retry="reloadCreditDecision()"></credit-decision-record>
                         <credit-decision-history status="creditDecision"></credit-decision-history>
                     </uib-tab>
                     <uib-tab ng-show="loandetails.loanDueDiligenceData" heading="{{'label.heading.duediligencedetail' | translate}}">

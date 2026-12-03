@@ -357,6 +357,7 @@
 .cd .cd-da-form .has-error .help-block { color: #d9534f; }
 .cd .cd-da-actions { white-space: nowrap; }
 .cd .cd-da-actions .btn { margin-left: 4px; }
+.cd .cd-da-actions .btn .fa { margin-right: 4px; }
 
 /* Loan details page, decision page and tab */
 credit-decision-loan { display: block; }
