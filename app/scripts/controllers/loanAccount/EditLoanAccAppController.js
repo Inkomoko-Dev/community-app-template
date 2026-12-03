@@ -1,6 +1,6 @@
 (function (module) {
     mifosX.controllers = _.extend(module, {
-        EditLoanAccAppController: function (scope, routeParams, resourceFactory, location, dateFilter, uiConfigService) {
+        EditLoanAccAppController: function (scope, routeParams, resourceFactory, location, dateFilter, uiConfigService, timeout) {
             function loanOrProductSetting(loanValue, productValue) {
                 if (loanValue === undefined || loanValue === null || String(loanValue).trim() === '') {
                     return productValue;
@@ -282,6 +282,19 @@
             });
 
             scope.loanProductChange = function (loanProductId) {
+                if (scope.selectedProductId != null && loanProductId == scope.selectedProductId) {
+                    return;
+                }
+                if (scope.selectedProductId != null) {
+                    var proceed = confirm("Changing the product replaces this application's terms, charges, and repayment settings with the new product's defaults. The application is updated only when you click Save. Continue?");
+                    if (!proceed) {
+                        var previousProductId = scope.selectedProductId;
+                        timeout(function () {
+                            scope.formData.productId = previousProductId;
+                        });
+                        return;
+                    }
+                }
 
                 var inparams = { resourceType: 'template', productId: loanProductId, templateType: scope.templateType };
                 if (scope.clientId) {
@@ -291,7 +304,19 @@
                     inparams.groupId = scope.groupId;
                 }
 
+                var existing = scope.loanaccountinfo || {};
+                scope.selectedProductId = loanProductId;
                 resourceFactory.loanResource.get(inparams, function (data) {
+                    // The product template is a new-application skeleton: status, id, and timeline are empty.
+                    // Replacing the loaded application with it makes Save throw before the update is sent.
+                    data.id = existing.id;
+                    data.accountNo = existing.accountNo;
+                    data.status = existing.status;
+                    data.subStatus = existing.subStatus;
+                    data.timeline = existing.timeline;
+                    if (!data.department && existing.department) {
+                        data.department = existing.department;
+                    }
                     scope.loanaccountinfo = data;
 
                     // Update third-party disbursement related values when product changes
@@ -362,20 +387,21 @@
 
                 scope.charges = scope.loanaccountinfo.charges || [];
                 scope.formData.disbursementData = scope.loanaccountinfo.disbursementDetails || [];
+                var timeline = scope.loanaccountinfo.timeline || {};
                 if (scope.formData.disbursementData.length > 0) {
                     for (var i in scope.formData.disbursementData) {
                         scope.formData.disbursementData[i].expectedDisbursementDate = new Date(scope.formData.disbursementData[i].expectedDisbursementDate);
                     }
                 }
-                if (scope.loanaccountinfo.timeline.applicationDate) {
-                    scope.formData.applicationDate = new Date(scope.loanaccountinfo.timeline.applicationDate);
+                if (timeline.applicationDate) {
+                    scope.formData.applicationDate = new Date(timeline.applicationDate);
                 }
 
-                if (scope.loanaccountinfo.timeline.submittedOnDate) {
-                    scope.formData.submittedOnDate = new Date(scope.loanaccountinfo.timeline.submittedOnDate);
+                if (timeline.submittedOnDate) {
+                    scope.formData.submittedOnDate = new Date(timeline.submittedOnDate);
                 }
-                if (scope.loanaccountinfo.timeline.expectedDisbursementDate) {
-                    scope.formData.expectedDisbursementDate = new Date(scope.loanaccountinfo.timeline.expectedDisbursementDate);
+                if (timeline.expectedDisbursementDate) {
+                    scope.formData.expectedDisbursementDate = new Date(timeline.expectedDisbursementDate);
                 }
                 if (scope.loanaccountinfo.interestChargedFromDate) {
                     scope.formData.interestChargedFromDate = new Date(scope.loanaccountinfo.interestChargedFromDate);
@@ -388,6 +414,11 @@
                 scope.formData.multiDisburseLoan = scope.productAllowsMultiDisburse && scope.loanaccountinfo.multiDisburseLoan === true;
                 scope.multiDisburseLoan = scope.formData.multiDisburseLoan;
                 scope.formData.productId = scope.loanaccountinfo.loanProductId;
+                if (scope.originalProductId == null) {
+                    scope.originalProductId = scope.formData.productId;
+                }
+                scope.selectedProductId = scope.formData.productId;
+                scope.productChangeWarning = scope.originalProductId != null && scope.formData.productId != scope.originalProductId;
                 scope.formData.fundId = scope.loanaccountinfo.fundId;
                 scope.formData.principal = scope.loanaccountinfo.principal;
                 scope.formData.loanTermFrequency = scope.loanaccountinfo.termFrequency;
@@ -463,18 +494,21 @@
                 if (scope.loanaccountinfo.groupSavingsAccountId) {
                    scope.formData.groupSavingsAccountId = scope.loanaccountinfo.groupSavingsAccountId;
                 }
-                if (scope.loanaccountinfo.isInterestRecalculationEnabled && scope.loanaccountinfo.interestRecalculationData.recalculationRestFrequencyDate) {
+                if (scope.loanaccountinfo.isInterestRecalculationEnabled && scope.loanaccountinfo.interestRecalculationData
+                        && scope.loanaccountinfo.interestRecalculationData.recalculationRestFrequencyDate) {
                     scope.date.recalculationRestFrequencyDate = new Date(scope.loanaccountinfo.interestRecalculationData.recalculationRestFrequencyDate);
                 }
-                if (scope.loanaccountinfo.isInterestRecalculationEnabled && scope.loanaccountinfo.interestRecalculationData.recalculationCompoundingFrequencyDate) {
+                if (scope.loanaccountinfo.isInterestRecalculationEnabled && scope.loanaccountinfo.interestRecalculationData
+                        && scope.loanaccountinfo.interestRecalculationData.recalculationCompoundingFrequencyDate) {
                     scope.date.recalculationCompoundingFrequencyDate = new Date(scope.loanaccountinfo.interestRecalculationData.recalculationCompoundingFrequencyDate);
                 }
                 scope.formData.interestRateDifferential = scope.loanaccountinfo.interestRateDifferential ;
                 scope.formData.isFloatingInterestRate = scope.loanaccountinfo.isFloatingInterestRate ;
-                //Load Rates information
-                scope.formData.rates = scope.loanaccountinfo.rates;
+                //Load Rates information. A product template often has no rates list.
+                var productRates = (scope.loanaccountinfo.product && scope.loanaccountinfo.product.rates) || [];
+                scope.formData.rates = scope.loanaccountinfo.rates || [];
                 scope.firstChange = false;
-                scope.rateOptions = scope.loanaccountinfo.product.rates.filter(function(rate){
+                scope.rateOptions = productRates.filter(function(rate){
                     var exist = false;
                     scope.formData.rates.forEach(function(addedRate){
                         if(rate.id === addedRate.id){
@@ -701,11 +735,12 @@
                         });
 
             scope.submit = function () {
-                // Disallow modification at disbursement approval stage or when disbursement is approved
-                var isDisbursementApprovalStage = scope.loanaccountinfo.status.value === "Approved" &&
-                    scope.loanaccountinfo.subStatus && scope.loanaccountinfo.subStatus.value === "PENDING_DISBURSEMENT";
-                var isDisbursementApproved = scope.loanaccountinfo.status.value === "Approved" &&
-                    !scope.loanaccountinfo.subStatus;
+                // Disallow modification at disbursement approval stage or when disbursement is approved.
+                // status is absent on a product template, so do not read it unless it is present.
+                var statusValue = scope.loanaccountinfo && scope.loanaccountinfo.status && scope.loanaccountinfo.status.value;
+                var subStatusValue = scope.loanaccountinfo && scope.loanaccountinfo.subStatus && scope.loanaccountinfo.subStatus.value;
+                var isDisbursementApprovalStage = statusValue === "Approved" && subStatusValue === "PENDING_DISBURSEMENT";
+                var isDisbursementApproved = statusValue === "Approved" && !(scope.loanaccountinfo && scope.loanaccountinfo.subStatus);
 
                 if (isDisbursementApprovalStage || isDisbursementApproved) {
                     alert("Loan modification is not allowed when loan is in disbursement approval stage or when disbursement is approved.");
@@ -787,7 +822,7 @@
             }
         }
     });
-    mifosX.ng.application.controller('EditLoanAccAppController', ['$scope', '$routeParams', 'ResourceFactory', '$location', 'dateFilter', 'UIConfigService', mifosX.controllers.EditLoanAccAppController]).run(function ($log) {
+    mifosX.ng.application.controller('EditLoanAccAppController', ['$scope', '$routeParams', 'ResourceFactory', '$location', 'dateFilter', 'UIConfigService', '$timeout', mifosX.controllers.EditLoanAccAppController]).run(function ($log) {
         $log.info("EditLoanAccAppController initialized");
     });
 }(mifosX.controllers || {}));
