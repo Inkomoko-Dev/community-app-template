@@ -185,6 +185,7 @@
                 '      <div class="col-md-6"><h5>{{\'label.creditdecision.record.request\' | translate}}</h5><pre id="cd-record-request">{{pretty(status.requestJson)}}</pre></div>' +
                 '      <div class="col-md-6"><h5>{{\'label.creditdecision.record.replyjson\' | translate}}</h5><pre id="cd-record-reply">{{pretty(status.replyJson)}}</pre></div>' +
                 '    </div>' +
+                '    <p class="cd-muted cd-small" ng-if="open">{{\'label.creditdecision.record.audithelp\' | translate}}</p>' +
                 '  </div>' +
                 '</div>';
 

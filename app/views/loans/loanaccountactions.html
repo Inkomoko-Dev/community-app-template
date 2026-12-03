@@ -131,17 +131,21 @@
                                        min="minDate" ng-disabled="!isTrancheEditable(details)" />
                             </td>
                             <td>
-                                <div class="input-group" ng-if="multiDisburseLoan && isTrancheEditable(details)">
-                                    <input ng-if="details.principalAsPercentage" type="text" class="form-control"
-                                           ng-model="details.principalPercentage" ng-change="addTrancheAmounts()"
-                                           placeholder="{{ 'label.placeholder.principalpercentage' | translate }}"/>
-                                    <input ng-if="!details.principalAsPercentage" type="text" class="form-control" id="details[{{$index}}].principal"
-                                           ng-change="addTrancheAmounts()" ng-model="details.principal">
-                                    <span class="input-group-btn">
-                                        <button type="button" class="btn btn-default" ng-class="{'btn-primary': details.principalAsPercentage}"
-                                                ng-click="details.principalAsPercentage = !details.principalAsPercentage; addTrancheAmounts()"
-                                                uib-tooltip="{{ 'label.tooltip.trancheamountmode' | translate }}" tooltip-append-to-body="true">%</button>
-                                    </span>
+                                <div class="percentage-choice" ng-if="multiDisburseLoan && isTrancheEditable(details)">
+                                    <div class="percentage-choice-input">
+                                        <input ng-if="details.principalAsPercentage" type="text" class="form-control"
+                                               ng-model="details.principalPercentage" ng-change="addTrancheAmounts()"
+                                               placeholder="{{ 'label.placeholder.principalpercentage' | translate }}"/>
+                                        <input ng-if="!details.principalAsPercentage" type="text" class="form-control" id="details[{{$index}}].principal"
+                                               ng-change="addTrancheAmounts()" ng-model="details.principal">
+                                    </div>
+                                    <div class="percentage-choice-check">
+                                        <label>
+                                            <input type="checkbox" ng-model="details.principalAsPercentage" ng-change="addTrancheAmounts()"/>
+                                            {{ 'label.input.percentage' | translate }}
+                                        </label>
+                                        <i class="fa fa-question-circle" uib-tooltip="{{ 'label.tooltip.principalaspercentage' | translate }}" tooltip-append-to-body="true"></i>
+                                    </div>
                                 </div>
                                 <span ng-if="!multiDisburseLoan || !isTrancheEditable(details)">{{details.principal | number}}</span>
                                 <span class="text-danger" ng-if="details.principalAsPercentage && (details.principalPercentage <= 0 || details.principalPercentage > 100)">
@@ -151,18 +155,22 @@
                             </td>
                             <td ng-if="multiDisburseLoan">
                                 <span ng-if="$index === 0">&mdash;</span>
-                                <div class="input-group" ng-if="$index > 0 && isTrancheEditable(details)">
-                                    <input ng-if="details.previousTrancheRepaidAsPercentage" type="text" class="form-control"
-                                           ng-model="details.previousTrancheRepaidMinimum"
-                                           placeholder="{{ 'label.placeholder.tranchepercentage' | translate }}"/>
-                                    <input ng-if="!details.previousTrancheRepaidAsPercentage" type="text" class="form-control" number-format
-                                           ng-model="details.previousTrancheRepaidMinimum"
-                                           placeholder="{{ 'label.input.amount' | translate }}"/>
-                                    <span class="input-group-btn">
-                                        <button type="button" class="btn btn-default" ng-class="{'btn-primary': details.previousTrancheRepaidAsPercentage}"
-                                                ng-click="details.previousTrancheRepaidAsPercentage = !details.previousTrancheRepaidAsPercentage"
-                                                uib-tooltip="{{ 'label.tooltip.trancheminimummode' | translate }}" tooltip-append-to-body="true">%</button>
-                                    </span>
+                                <div class="percentage-choice" ng-if="$index > 0 && isTrancheEditable(details)">
+                                    <div class="percentage-choice-input">
+                                        <input ng-if="details.previousTrancheRepaidAsPercentage" type="text" class="form-control"
+                                               ng-model="details.previousTrancheRepaidMinimum"
+                                               placeholder="{{ 'label.placeholder.tranchepercentage' | translate }}"/>
+                                        <input ng-if="!details.previousTrancheRepaidAsPercentage" type="text" class="form-control" number-format
+                                               ng-model="details.previousTrancheRepaidMinimum"
+                                               placeholder="{{ 'label.input.amount' | translate }}"/>
+                                    </div>
+                                    <div class="percentage-choice-check">
+                                        <label>
+                                            <input type="checkbox" ng-model="details.previousTrancheRepaidAsPercentage"/>
+                                            {{ 'label.input.percentage' | translate }}
+                                        </label>
+                                        <i class="fa fa-question-circle" uib-tooltip="{{ 'label.tooltip.trancheminimummode' | translate }}" tooltip-append-to-body="true"></i>
+                                    </div>
                                 </div>
                                 <span class="text-danger" ng-if="$index > 0 && details.previousTrancheRepaidAsPercentage && details.previousTrancheRepaidMinimum >= 100">
                                     {{ 'validation.msg.trancheminimum.below100' | translate }}
@@ -205,7 +213,7 @@
                                     <div class="col-sm-3"><label>Phone number</label><input class="form-control" type="text" ng-model="details.clientPhoneNumber" ng-change="populateOtherTranchePaymentDetails($index, 'clientPhoneNumber')"></div>
                                     <div class="col-sm-3"><label>Bank name</label><input class="form-control" type="text" ng-model="details.clientBankName" ng-change="populateOtherTranchePaymentDetails($index, 'clientBankName')"></div>
                                     <div class="col-sm-3"><label>Account number</label><input class="form-control" type="text" ng-model="details.clientAccountNumber" ng-change="populateOtherTranchePaymentDetails($index, 'clientAccountNumber')"></div>
-                                    <div class="col-sm-3"><label>{{ 'label.anchor.mfiCode' | translate }}</label><input class="form-control" type="text" ng-model="details.mfiCode" ng-change="populateOtherTranchePaymentDetails($index, 'mfiCode')"></div>
+                                    <div class="col-sm-3"><label>{{ 'label.anchor.mfiCode' | translate }}</label><input class="form-control" type="text" name="trancheMfiCode" ng-model="details.mfiCode" maxlength="50" ng-pattern="/^[A-Za-z0-9 _\/-]*$/" ng-change="populateOtherTranchePaymentDetails($index, 'mfiCode')"></div>
                                 </div>
                                 <div class="row" ng-if="isSouthSudanSspLoan() && details.disbursementType === 'VENDOR'">
                                     <div class="col-sm-3"><label>FX Rate (SSP/USD)</label><input class="form-control" type="text" number-format ng-model="details.fxRate" ng-change="populateOtherTranchePaymentDetails($index, 'fxRate')"></div>
@@ -485,17 +493,21 @@
 
                 <div ng-show="isTransaction && !(action === 'approve' && approveTranches)">
 
-                    <div class="form-group" ng-show="isMfiCodeAccepted()">
+                    <div class="form-group" ng-init="registerMfiForm(loanactionform)" ng-show="isMfiCodeAccepted()">
                         <label class="control-label col-sm-2" for="mfiCode">{{ 'label.anchor.mfiCode' | translate }}</label>
                         <div class="col-sm-3">
                             <input id="mfiCode" type="text" name="mfiCode" ng-model="formData.mfiCode"
-                                   class="form-control" ng-disabled="isMfiCodeReadOnly()">
+                                   class="form-control" maxlength="50" ng-pattern="/^[A-Za-z0-9 _\/-]*$/"
+                                   ng-disabled="isMfiCodeReadOnly()">
+                            <span class="error" ng-show="loanactionform.mfiCode.$error.pattern">
+                                {{ 'label.error.mfiCode.pattern' | translate }}
+                            </span>
                         </div>
                     </div>
 
                     <div class="form-group">
                         <label class="control-label col-sm-2" for="paymentTypeId">{{ 'label.input.paymenttype' |
-                            translate}}</label>
+                            translate}}<span class="required" ng-show="isPaymentTypeRequired()">*</span></label>
 
                         <div class="col-sm-3">
                             <select id="paymentTypeId" ng-model="formData.paymentTypeId" class="form-control"
@@ -870,7 +882,7 @@
                         <label class="control-label col-sm-2">Account number</label>
                         <div class="col-sm-3"><input class="form-control" type="text" ng-model="formData.clientAccountNumber"></div>
                         <label class="control-label col-sm-2">{{ 'label.anchor.mfiCode' | translate }}</label>
-                        <div class="col-sm-3"><input class="form-control" type="text" ng-model="formData.mfiCode"></div>
+                        <div class="col-sm-3"><input class="form-control" type="text" name="disburseMfiCode" ng-model="formData.mfiCode" maxlength="50" ng-pattern="/^[A-Za-z0-9 _\/-]*$/"></div>
                     </div>
                     <div class="form-group" ng-if="isSouthSudanSspLoan() && formData.disbursementType === 'VENDOR'">
                         <label class="control-label col-sm-2">FX Rate (SSP/USD)</label>
@@ -997,7 +1009,7 @@
 
                             <button id="save" type="submit"
                                     has-permission='{{taskPermissionName}}'
-                                    ng-disabled="isFormLoading()"
+                                    ng-disabled="hasInvalidMfiCode() || isFormLoading()"
                                     wz-next class="btn btn-primary">
                                 {{ 'label.button.save' | translate }}
                             </button>
@@ -1096,7 +1108,7 @@
                                     translate}}
                                 </button>
                                 <button id="save" type="submit" has-permission='{{taskPermissionName}}' wz-next class="btn btn-primary"
-                                        ng-disabled="isFormLoading()
+                                        ng-disabled="hasInvalidMfiCode() || isFormLoading()
                                             || (action === 'editdisbursedate' && loanactionform.updatedPrincipal.$invalid)
                                             || ((action === 'approve' || action === 'adddisbursedetails') && tranchePrincipalMismatch)">{{
                                     'label.button.save' | translate}}

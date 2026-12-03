@@ -56,6 +56,32 @@
                     <span class="cd-muted cd-small" ng-if="updatedBy">&nbsp;{{'label.creditdecision.connection.lastchanged' | translate:{by: updatedBy} }}</span>
                 </div>
             </form>
+
+            <div class="cd-history" style="margin-top: 36px;" ng-if="form">
+                <h4>{{'label.creditdecision.connection.history.title' | translate}}</h4>
+                <p class="cd-lead">{{'label.creditdecision.connection.history.help' | translate}}</p>
+                <div class="cd-muted" ng-if="!history.length">{{'label.creditdecision.connection.history.empty' | translate}}</div>
+                <table class="cd-table" ng-if="history.length">
+                    <thead>
+                    <tr>
+                        <th>{{'label.creditdecision.col.date' | translate}}</th>
+                        <th>{{'label.creditdecision.history.col.by' | translate}}</th>
+                        <th>{{'label.creditdecision.history.col.field' | translate}}</th>
+                        <th>{{'label.creditdecision.history.col.before' | translate}}</th>
+                        <th>{{'label.creditdecision.history.col.after' | translate}}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr ng-repeat="h in history">
+                        <td class="cd-muted">{{h.actedOn | date:'medium'}}</td>
+                        <td>{{h.actedBy}}</td>
+                        <td>{{fieldLabel(h.field)}}</td>
+                        <td>{{h.oldValue}}</td>
+                        <td>{{h.newValue}}</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

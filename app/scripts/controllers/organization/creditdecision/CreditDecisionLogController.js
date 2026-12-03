@@ -1,6 +1,6 @@
 (function (module) {
     mifosX.controllers = _.extend(module, {
-        CreditDecisionLogController: function (scope, resourceFactory, $uibModal, $timeout, $http, $rootScope, API_VERSION, dateFilter) {
+        CreditDecisionLogController: function (scope, resourceFactory, $uibModal, $timeout, $http, $rootScope, API_VERSION, dateFilter, $q, $translate, $location) {
             var Log = window.CreditDecisionLog;
             var pending = null;
             var requestNo = 0;
@@ -11,7 +11,10 @@
             scope.loading = false;
             scope.failed = false;
             scope.exporting = false;
+            scope.exportError = null;
+            // /creditdecision/log?loanId=42 opens the log for one loan (the loan page and the Loan # links use it)
             scope.filter = Log.blank();
+            scope.filter.loanId = Log.loanId($location.search().loanId) || '';
             scope.tabs = ['', 'AUTO_APPROVE', 'IC_REVIEW_REQUIRED', 'INELIGIBLE', 'HELD', 'AWAITING'];
             scope.modes = ['SHADOW', 'LIVE'];
             scope.assessmentStatuses = Log.ASSESSMENT_STATUSES;
@@ -130,9 +133,31 @@
                 scope.refilter();
             };
 
+            // the loan is part of the address, so dropping it changes the address and the page reloads with the new filter
+            function dropLoanFromAddress() {
+                if ($location.search().loanId) {
+                    $location.search('loanId', null);
+                    return true;
+                }
+                return false;
+            }
+
             scope.clear = function () {
                 scope.filter = Log.blank();
-                scope.refilter();
+                if (!dropLoanFromAddress()) {
+                    scope.refilter();
+                }
+            };
+
+            scope.clearLoan = function () {
+                scope.filter.loanId = '';
+                if (!dropLoanFromAddress()) {
+                    scope.refilter();
+                }
+            };
+
+            scope.loanFilter = function () {
+                return Log.loanId(scope.filter.loanId);
             };
 
             scope.activeFilters = function () {
@@ -143,11 +168,43 @@
                 return Log.isFiltered(scope.filter);
             };
 
-            // the export is capped by the server at this many rows, whatever the page size
+            // the export is blob-typed, so a refusal arrives as a blob too; read it as text to show the server's reason
+            function readBody(data) {
+                var deferred = $q.defer();
+                if (typeof Blob !== 'undefined' && data instanceof Blob) {
+                    var reader = new FileReader();
+                    reader.onload = function () {
+                        deferred.resolve(reader.result);
+                    };
+                    reader.onerror = function () {
+                        deferred.resolve(null);
+                    };
+                    reader.readAsText(data);
+                } else {
+                    deferred.resolve(data);
+                }
+                return deferred.promise;
+            }
+
+            function exportRefusal(response) {
+                return readBody(response && response.data).then(function (body) {
+                    var api = window.ApiErrorMessage;
+                    var parsed = api ? api.parseHttpError(response && response.status, body, function (key) {
+                        return $translate.instant(key);
+                    }) : null;
+                    if (parsed && parsed.errorDetails.length) {
+                        return parsed.errorDetails[0].message;
+                    }
+                    return (parsed && parsed.errorStatus) || $translate.instant('label.creditdecision.log.export.failed');
+                });
+            }
+
+            // soft UI hint; the server refuses exports larger than this and returns the reason
             scope.exportLimit = 5000;
 
             scope.exportExcel = function () {
                 scope.exporting = true;
+                scope.exportError = null;
                 var params = Log.query(scope.filter, 1, 100);
                 delete params.page;
                 delete params.pageSize;
@@ -166,6 +223,10 @@
                     window.setTimeout(function () {
                         window.URL.revokeObjectURL(objectUrl);
                     }, 0);
+                }, function (response) {
+                    return exportRefusal(response).then(function (message) {
+                        scope.exportError = message;
+                    });
                 }).finally(function () {
                     scope.exporting = false;
                 });
@@ -195,8 +256,10 @@
                         parseLists(row);
                         resourceFactory.creditDecisionLogEntryResource.get({logId: row.id}, function (full) {
                             $scope.row = full;
+                            // the server leaves the raw bodies out unless the person may read payloads (READ_CREDITDECISIONPAYLOAD)
                             $scope.request = Log.prettify(full.requestJson);
                             $scope.reply = Log.prettify(full.replyJson);
+                            $scope.payloadsShown = !!(full.requestJson || full.replyJson);
                             parseLists(full);
                             $scope.loading = false;
                         }, function () {
@@ -213,7 +276,7 @@
         }
     });
     mifosX.ng.application.controller('CreditDecisionLogController', [
-        '$scope', 'ResourceFactory', '$uibModal', '$timeout', '$http', '$rootScope', 'API_VERSION', 'dateFilter',
+        '$scope', 'ResourceFactory', '$uibModal', '$timeout', '$http', '$rootScope', 'API_VERSION', 'dateFilter', '$q', '$translate', '$location',
         mifosX.controllers.CreditDecisionLogController
     ]).run(function ($log) {
         $log.info('CreditDecisionLogController initialized');

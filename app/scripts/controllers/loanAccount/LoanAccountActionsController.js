@@ -1023,10 +1023,10 @@
                             scope.formData.routingCode = templateData.routingCode || '';
                             scope.formData.receiptNumber = templateData.receiptNumber || '';
                             scope.formData.bankNumber = templateData.bankNumber || '';
+                            scope.formData.mfiCode = templateData.mfiCode || '';
                             
                             // Apply saved disbursement details first
                             if (savedDetail) {
-                                scope.formData.mfiCode = savedDetail.mfiCode || templateData.mfiCode || '';
                                 scope.formData.paymentTo = savedDetail.paymentTo || (templateData.paymentTo ? Number(templateData.paymentTo) : 1);
                                 scope.formData.clientPhoneNumber = savedDetail.clientPhoneNumber || templateData.clientPhoneNumber || '';
                                 scope.formData.clientAccountNumber = savedDetail.clientAccountNumber || templateData.clientAccountNumber || '';
@@ -1040,7 +1040,6 @@
                                 scope.formData.fxTimestamp = savedDetail.fxTimestamp || templateData.fxTimestamp || null;
                                 scope.formData.usdAmount = savedDetail.usdAmount || templateData.usdAmount || null;
                             } else {
-                                scope.formData.mfiCode = templateData.mfiCode || '';
                                 scope.formData.paymentTo = templateData.paymentTo ? Number(templateData.paymentTo) : 1;
                                 scope.formData.clientPhoneNumber = templateData.clientPhoneNumber || '';
                                 scope.formData.clientAccountNumber = templateData.clientAccountNumber || '';
@@ -1221,6 +1220,10 @@
                         loanId: scope.accountId,
                         command: 'payoff'
                     }, function (data) {
+                        scope.paymentTypes = data.paymentTypeOptions || [];
+                        if (scope.paymentTypes.length > 0) {
+                            scope.formData.paymentTypeId = scope.paymentTypes[0].id;
+                        }
                         scope.formData[scope.modelName] = new Date(data.date) || new Date();
                         scope.writeOffAmount = data.amount;
                         scope.formData.transactionAmount = data.amount;
@@ -1229,6 +1232,7 @@
                     });
                     scope.title = 'label.heading.payoffloanaccount';
                     scope.labelName = 'label.input.payoffondate';
+                    scope.isTransaction = true;
                     scope.taskPermissionName = 'PAY_OFF_LOAN';
                     scope.fetchEntities('m_loan', 'PAY_OFF');
                     break;
@@ -1276,6 +1280,7 @@
                         },
                         function (data) {
                             finishTransactionLoading();
+                            scope.editingRepayment = !!(data.type && (data.type.repayment || data.type.recoveryRepayment));
                             scope.paymentTypes = data.paymentTypeOptions || [];
                             scope.formData.transactionAmount = data.amount;
                             scope.formData[scope.modelName] = new Date(data.date) || new Date();
@@ -1967,7 +1972,31 @@
                 scope.addTrancheAmounts();
             };
 
+            scope.isPaymentTypeRequired = function () {
+                if (scope.action === 'repayment' || scope.action === 'recoverypayment' || scope.action === 'payoff') {
+                    return true;
+                }
+                if (scope.action === 'modifytransaction' && scope.editingRepayment) {
+                    var amount = parseFloat(String(scope.formData.transactionAmount || '').replace(/,/g, ''));
+                    return amount > 0;
+                }
+                return false;
+            };
+
+            var mfiForm;
+            scope.registerMfiForm = function (form) {
+                mfiForm = form;
+            };
+
+            scope.hasInvalidMfiCode = function () {
+                var control = mfiForm && mfiForm.mfiCode;
+                return !!(scope.isMfiCodeAccepted() && !scope.isMfiCodeReadOnly() && control && control.$invalid);
+            };
+
             scope.submit = function () {
+                if (!scope.isReject && scope.hasInvalidMfiCode()) {
+                    return;
+                }
                 scope.processDate = false;
                 scope.error = null;
                 scope.errorStatus = null;
@@ -1991,6 +2020,14 @@
                 var requiredDateLabel = scope.isICReview ? 'IC review date' : approvalStageDateLabels[scope.action];
                 if (requiredDateLabel && !scope.formData[scope.modelName]) {
                     scope.error = requiredDateLabel + ' is required.';
+                    return;
+                }
+
+                if (scope.isPaymentTypeRequired() && !scope.formData.paymentTypeId) {
+                    presentActionError((scope.paymentTypes && scope.paymentTypes.length)
+                        ? 'Please select a payment type.'
+                        : 'Payment types did not load. Refresh the page and try again.', 'paymentTypeId',
+                        'validation.msg.loan.transaction.paymentTypeId.cannot.be.blank');
                     return;
                 }
 
@@ -2031,6 +2068,13 @@
 
                 if (!scope.isMfiCodeAccepted()) {
                     delete submitData.mfiCode;
+                } else if (scope.action === "approveDisbursement" || scope.action === "disbursementapproval") {
+                    var postingMfi = mfiForm && mfiForm.mfiCode;
+                    if (postingMfi && postingMfi.$dirty) {
+                        submitData.mfiCode = (submitData.mfiCode || '').trim();
+                    } else {
+                        delete submitData.mfiCode;
+                    }
                 }
 
                 // Clean up FX details separately from payment recipient details.
@@ -2541,7 +2585,7 @@
                             delete submitData.usdAmount;
                             delete submitData.fxSource;
                             delete submitData.fxTimestamp;
-                            delete submitData.mfiCode;
+                            // Keep mfiCode — disburse whitelist accepts it; needed at actual posting (CGLT-825).
                             // Third-party payout fields live on the loan already; omit so staff submit cannot overwrite them.
                             if (scope.enableThirdPartyDisbursement) {
                                 delete submitData.paymentTypeId;
@@ -2598,6 +2642,9 @@
             };
 
             scope.submitDatatable = function () {
+                if (!scope.isReject && scope.hasInvalidMfiCode()) {
+                    return;
+                }
                 if (scope.datatables) {
                     asyncLoop(Object.keys(scope.entityformData.datatables).length, function (loop) {
                         var cnt = loop.iteration();
@@ -2821,14 +2868,15 @@
 
             scope.isMfiCodeAccepted = function () {
                 if (!scope.showMfiCode) return false;
-                var isDisbursementApprovalAction = scope.action === "approveDisbursement"
-                    || scope.action === "disbursementapproval";
-                return !(isDisbursementApprovalAction && (scope.isCashPayment() || scope.enableThirdPartyDisbursement));
+                // Hide only for third-party disbursement; Cash and Mobile Money keep MFI at posting.
+                return !scope.enableThirdPartyDisbursement;
             };
 
             scope.isMfiCodeReadOnly = function () {
                 const isApprovalOrDRStage = scope.action === "approve"
-                    || scope.action === "disbursementpreapprovalrequest";
+                    || scope.action === "disbursementpreapprovalrequest"
+                    || scope.action === "approveDisbursement"
+                    || scope.action === "disbursementapproval";
                 const isRepaymentOrPrepay = scope.action === "repayment"
                     || scope.action === "modifytransaction";
                 return !(isApprovalOrDRStage || isRepaymentOrPrepay);
