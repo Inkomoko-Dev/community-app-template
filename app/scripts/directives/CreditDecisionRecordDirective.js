@@ -43,6 +43,9 @@
 
             var template =
                 '<div class="cd cd-record">' +
+                '  <div class="text-right" ng-if="!compact && status.loanId" style="margin-bottom: 8px;">' +
+                '    <a ng-href="#/creditdecision/log?loanId={{status.loanId}}" id="cd-record-log">{{\'label.creditdecision.record.viewlog\' | translate}}</a>' +
+                '  </div>' +
                 '  <div class="alert alert-info" ng-if="loading && !compact">' +
                 '    <i class="fa fa-spinner fa-spin"></i>&nbsp;{{\'label.creditdecision.tab.loading\' | translate}}' +
                 '  </div>' +
