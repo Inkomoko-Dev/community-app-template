@@ -666,7 +666,7 @@
                         get: { method: 'GET', params: {}},
                         preview: { method: 'GET', url: baseUrl + apiVer + "/bulk-reschedule/:executionId/preview", params: { executionId: '@executionId', page: '@page', size: '@size', status: '@status', sortBy: '@sortBy', sortOrder: '@sortOrder'}},
                         approvers: { method: 'GET', isArray: true, url: baseUrl + apiVer + "/bulk-reschedule/:executionId/approvers", params: { executionId: '@executionId'}},
-                        audit: { method: 'GET', isArray: true, url: baseUrl + apiVer + "/bulk-reschedule/:executionId/audit", params: { executionId: '@executionId'}},
+                        audit: { method: 'GET', isArray: true, url: baseUrl + apiVer + "/bulk-reschedule/:executionId/audit", params: { executionId: '@executionId'}, ignoreErrorBanner: true },
                         cancel: { method: 'DELETE', url: baseUrl + apiVer + "/bulk-reschedule/:executionId", params: { executionId: '@executionId'}},
                         submitForApproval: { method: 'POST', url: baseUrl + apiVer + "/bulk-reschedule/:executionId/submit-for-approval", params: { executionId: '@executionId'}}
                     }),
@@ -1428,6 +1428,9 @@
                         get: { method: 'GET', params: {} },
                         update: { method: 'PUT', params: {} }
                     }),
+                    creditDecisionConnectionHistoryResource: defineResource(apiVer + "/creditdecision/connection/history", {}, {
+                        getAll: { method: 'GET', params: {}, isArray: true }
+                    }),
                     creditDecisionLogResource: defineResource(apiVer + "/creditdecision/log", {}, {
                         get: { method: 'GET', params: {} }
                     }),
@@ -1455,6 +1458,19 @@
                         save: { method: 'POST', params: {}, url: baseUrl + apiVer + '/creditdecision/delegatedauthority' },
                         update: { method: 'PUT', params: {} },
                         delete: { method: 'DELETE', params: {} }
+                    }),
+                    creditDecisionKillSwitchResource: defineResource(apiVer + "/creditdecision/killswitch", {}, {
+                        getAll: { method: 'GET', params: {}, isArray: true, ignoreErrorBanner: true },
+                        update: { method: 'PUT', params: {} }
+                    }),
+                    creditDecisionMetricsResource: defineResource(apiVer + "/creditdecision/metrics", {}, {
+                        get: { method: 'GET', params: {} }
+                    }),
+                    creditDecisionExceptionOverrideResource: defineResource(apiVer + "/creditdecision/exceptions/:loanId/override", { loanId: '@loanId' }, {
+                        save: { method: 'POST', params: {} }
+                    }),
+                    creditDecisionExceptionOverrideDecideResource: defineResource(apiVer + "/creditdecision/exceptions/overrides/:overrideId", { overrideId: '@overrideId' }, {
+                        command: { method: 'POST', params: {} }
                     })
                 };
             }];

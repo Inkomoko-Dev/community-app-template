@@ -25,7 +25,7 @@
                             ng-options="v.versionNo as ('v' + v.versionNo + ' · ' + ('label.creditdecision.status.' + v.status | translate)) for v in profile.versions"></select>
                     <div class="cd-seg" title="{{'label.creditdecision.mode.help.' + profile.mode | translate}}">
                         <button type="button" ng-repeat="m in modes" ng-class="{on: profile.mode == m, asked: m == 'LIVE' && profile.pendingMode}" ng-click="setMode(m)"
-                                ng-disabled="(m != 'OFF' && !active) || !hasPermission(m == 'LIVE' ? 'APPROVE_CREDITDECISION' : 'CREATE_CREDITDECISION')">
+                                ng-disabled="(m != 'OFF' && !active) || (m == 'LIVE' ? !canApprove() : !hasPermission('CREATE_CREDITDECISION'))">
                             {{'label.creditdecision.mode.' + m | translate}}
                         </button>
                     </div>
@@ -38,8 +38,8 @@
             <div class="cd-note warn" ng-if="profile.pendingMode">
                 <span>{{'label.creditdecision.banner.liverequested' | translate:{by: profile.pendingBy, on: (profile.pendingOn | date:'medium')} }}</span>
                 <span>
-                    <a class="btn btn-primary btn-sm" ng-click="approveMode()" has-permission="APPROVE_CREDITDECISION">{{'label.creditdecision.button.approvelive' | translate}}</a>
-                    <a class="btn btn-default btn-sm" ng-click="cancelMode()" has-permission="APPROVE_CREDITDECISION">{{'label.creditdecision.button.cancellive' | translate}}</a>
+                    <a class="btn btn-primary btn-sm" ng-click="approveMode()" ng-if="canDecideLive()">{{'label.creditdecision.button.approvelive' | translate}}</a>
+                    <a class="btn btn-default btn-sm" ng-click="cancelMode()" ng-if="canApprove()">{{'label.creditdecision.button.cancellive' | translate}}</a>
                 </span>
             </div>
             <div class="cd-note" ng-if="profile.mode == 'LIVE' && profile.modeChangedBy && !profile.pendingMode"><span>{{'label.creditdecision.banner.livesince' | translate:{by: profile.modeChangedBy, on: (profile.modeChangedOn | date:'medium')} }}</span></div>
@@ -65,6 +65,7 @@
                 </ul>
             </div>
 
+            <div class="cd-body" ng-class="{'cd-body-edit': editable}">
             <!-- ============ Data sent ============ -->
             <div ng-show="tab == 'data'">
                 <div class="row">
@@ -118,15 +119,18 @@
                         <div class="cd-polscopes">
                             <div class="cd-polscope-section" ng-repeat="section in polScopeSections">
                                 <div class="cd-polscope-label">{{section.label}}</div>
-                                <a ng-repeat="item in section.items" class="pointer" ng-class="{on: polSel == item.id}" ng-click="$parent.$parent.polSel = item.id">
+                                <a ng-repeat="item in section.items" href="" class="pointer"
+                                   ng-class="{on: polCurrent.id == item.id}"
+                                   ng-click="selectPolicyScope(item)">
                                     <span>{{polScopeName(item)}}</span>
                                     <small class="cd-muted" ng-if="item.count">{{item.count}}</small>
                                 </a>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-9">
-                        <h5 style="margin-top: 0; font-weight: 600;">{{polScopeName(polCurrent)}}</h5>
+                    <div class="col-md-9" ng-if="polCurrent">
+                        <h5 class="cd-pol-title">{{polScopeName(polCurrent)}}</h5>
+                        <p class="cd-muted cd-small" ng-if="polCurrent.scope == 'GLOBAL'">{{'label.creditdecision.policy.baselinehelp' | translate}}</p>
                         <p class="cd-muted cd-small" ng-if="polCurrent.scope == 'COUNTRY'">{{'label.creditdecision.policy.countryhelp' | translate:{country: polCurrent.name, currency: polCurrent.scopeKey} }}</p>
                         <p class="cd-muted cd-small" ng-if="polCurrent.scope == 'PRODUCT'">{{'label.creditdecision.policy.overridehelp' | translate}}</p>
                         <div class="cd-note warn" ng-if="polScopeProblem()"><span>{{polScopeProblem()}}</span></div>
@@ -138,20 +142,25 @@
                                     {{'label.creditdecision.policy.weightsum' | translate:{sum: polWeights().sum} }}
                                 </span>
                             </div>
-                            <div class="cd-row" ng-repeat="def in group.rules" ng-class="{'has-error': polError(def) || polRequired(def)}">
+                            <div class="cd-row" ng-repeat="def in group.rules" ng-class="{'has-error': polError(def) || polRequired(def), 'cd-pol-overridden': polIsOverride(def)}">
                                 <div class="cd-what">
                                     <span class="cd-name">{{def.label}}</span>
                                     <span class="cd-desc">{{def.description}}</span>
                                 </div>
                                 <div class="cd-config">
                                     <div>
-                                        <div class="input-group input-group-sm" style="width: 190px;">
+                                        <div class="input-group input-group-sm cd-pol-input">
                                             <input type="text" class="form-control" ng-model="polValues()[def.key]" ng-change="markDirty()"
                                                    ng-disabled="!editable" placeholder="{{polInherited(def)}}" inputmode="decimal">
                                             <span class="input-group-addon">{{'label.creditdecision.policy.unit.' + def.unit | translate}}</span>
                                         </div>
                                         <span class="help-block" ng-if="polError(def) || polRequired(def)">{{polError(def) || polRequired(def)}}</span>
-                                        <span class="cd-muted cd-small" ng-if="polCurrent.scope != 'GLOBAL' && !polValues()[def.key] && polInherited(def)">{{polInheritedFrom(def)}}</span>
+                                        <span class="cd-pol-source cd-pol-source-inherit" ng-if="polShowsInherit(def)">
+                                            {{'label.creditdecision.policy.using' | translate:{from: polInheritedFromName(def), value: polInherited(def)} }}
+                                        </span>
+                                        <span class="cd-pol-source cd-pol-source-override" ng-if="polIsOverride(def)">
+                                            {{'label.creditdecision.policy.overrides' | translate:{from: polInheritedFromName(def), value: polInherited(def)} }}
+                                        </span>
                                     </div>
                                 </div>
                             </div>
@@ -222,10 +231,10 @@
                         </li>
                     </ul>
                     <div style="margin-top: 12px;">
-                        <button class="btn btn-primary btn-sm" ng-click="approve()" has-permission="APPROVE_CREDITDECISION">
+                        <button class="btn btn-primary btn-sm" ng-click="approve()" ng-if="canDecide()">
                             {{'label.creditdecision.button.approve' | translate}}
                         </button>
-                        <button class="btn btn-default btn-sm" ng-click="reject()" has-permission="APPROVE_CREDITDECISION">{{'label.creditdecision.button.reject' | translate}}</button>
+                        <button class="btn btn-default btn-sm" ng-click="reject()" ng-if="canDecide()">{{'label.creditdecision.button.reject' | translate}}</button>
                         <button class="btn btn-link btn-sm" ng-click="withdraw()" has-permission="CREATE_CREDITDECISION">{{'label.creditdecision.button.withdraw' | translate}}</button>
                     </div>
                 </div>
@@ -288,6 +297,7 @@
                     </tr>
                     </tbody>
                 </table>
+            </div>
             </div>
 
             <!-- ============ Edit bar ============ -->

@@ -40,9 +40,11 @@
             scope.hideAccrualTransactions = false;
             scope.isHideAccrualsCheckboxChecked = true;
             scope.loandetails = [];
-            // The automated credit decision of this application: the card on the page reports it, and the buttons and the
-            // "Automated Credit Decision" tab follow it.
+            // The automated credit decision of this application: isolated per loanId so rapid navigation never leaks stale data.
             scope.creditDecision = null;
+            scope.creditDecisionLoading = false;
+            scope.creditDecisionError = false;
+            var creditDecisionReqNo = 0;
             var creditDecisionButtonsOf = null;
             var creditDecisionBaseButtons = null;
             function applyCreditDecisionButtons() {
@@ -59,9 +61,37 @@
                     !!(scope.loandetails && scope.loandetails.isExtendLoanLifeCycleConfig));
             }
             scope.$on('creditDecisionLoaded', function (event, data) {
+                if (data && String(data.loanId) !== String(routeParams.id)) {
+                    return;
+                }
                 scope.creditDecision = data;
+                scope.creditDecisionError = false;
                 applyCreditDecisionButtons();
             });
+            scope.reloadCreditDecision = function () {
+                var targetLoanId = routeParams.id;
+                if (!targetLoanId) {
+                    return;
+                }
+                var mine = ++creditDecisionReqNo;
+                // clear what was shown before: an assessment of another loan, or an earlier state of this one, must not show while this loads
+                scope.creditDecision = null;
+                scope.creditDecisionLoading = true;
+                scope.creditDecisionError = false;
+                resourceFactory.creditDecisionLoanResource.get({loanId: targetLoanId}, function (data) {
+                    if (mine !== creditDecisionReqNo || String(routeParams.id) !== String(targetLoanId)) {
+                        return;
+                    }
+                    scope.creditDecision = data;
+                    scope.creditDecisionLoading = false;
+                    applyCreditDecisionButtons();
+                }, function () {
+                    if (mine === creditDecisionReqNo && String(routeParams.id) === String(targetLoanId)) {
+                        scope.creditDecisionLoading = false;
+                        scope.creditDecisionError = true;
+                    }
+                });
+            };
             scope.$watch('buttons', applyCreditDecisionButtons);
             scope.creditDecisionHasRecord = function () {
                 return !!window.CreditDecisionLoan && window.CreditDecisionLoan.hasRecord(scope.creditDecision);
@@ -1069,16 +1099,18 @@
 
                     scope.loanClassification = {};
                     scope.loanClassificationAudit = [];
-                    resourceFactory.loanClassificationResource.get({ loanId: routeParams.id }, function (data) {
-                        scope.loanClassification = data || {};
-                    }, function () {
-                        scope.loanClassification = {};
-                    });
-                    resourceFactory.loanClassificationAuditResource.getAll({ loanId: routeParams.id }, function (data) {
-                        scope.loanClassificationAudit = data || [];
-                    }, function () {
-                        scope.loanClassificationAudit = [];
-                    });
+                    if (scope.hasPermission('READ_LOANCLASSIFICATION')) {
+                        resourceFactory.loanClassificationResource.get({ loanId: routeParams.id }, function (data) {
+                            scope.loanClassification = data || {};
+                        }, function () {
+                            scope.loanClassification = {};
+                        });
+                        resourceFactory.loanClassificationAuditResource.getAll({ loanId: routeParams.id }, function (data) {
+                            scope.loanClassificationAudit = data || [];
+                        }, function () {
+                            scope.loanClassificationAudit = [];
+                        });
+                    }
 
                     if (scope.loandetails.charges) {
                         scope.charges = scope.loandetails.charges;
@@ -1446,7 +1478,7 @@
                         ]
                         };
                     }
-                    if (data.status.value == "Closed (obligations met)" && (data.subStatus.value == "Foreclosed")) {
+                    if (data.status.value == "Closed (obligations met)" && data.subStatus && data.subStatus.value == "Foreclosed") {
                         scope.buttons = { singlebuttons: [
                                 {
                                     name: "button.undoforeclosure",

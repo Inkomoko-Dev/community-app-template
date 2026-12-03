@@ -81,6 +81,7 @@
                         } else if (hasUsableDefault(temp)) {
                             scope.formData[temp.inputName] = temp.defaultVal;
                         }
+                        temp.optional = temp.variable === 'paymentMfiCode';
                         scope.reportTextParams.push(temp);
                     }
                 }
@@ -350,6 +351,9 @@
                             break;
                         case "text":
                             var selectedVal = scope.formData[paramDetails.inputName];
+                            if (paramDetails.optional && !selectedVal) {
+                                break;
+                            }
                             if (selectedVal === undefined || selectedVal === null || selectedVal === '') {
                                 var fieldId = '#' + paramDetails.inputName;
                                 $(fieldId).addClass("validationerror");

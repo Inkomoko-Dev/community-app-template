@@ -164,9 +164,21 @@
         return !!status && status.requestStatus === 'DECIDED' && (!!status.riskTier || (status.maxExposure !== null && status.maxExposure !== undefined) || !!status.modelVersion);
     }
 
+    /*
+     * Decisions stored before the engine contract used GO, REVIEW and NO-GO. They are shown under the current names, so an
+     * old NO-GO reads as Ineligible rather than as an unknown decision.
+     */
+    var LEGACY_DECISION = {'GO': 'AUTO_APPROVE', 'REVIEW': 'IC_REVIEW_REQUIRED', 'NO-GO': 'INELIGIBLE'};
+
+    function decisionName(decision) {
+        var name = String(decision === null || decision === undefined ? '' : decision).trim().toUpperCase();
+        return LEGACY_DECISION[name] || name;
+    }
+
     /* Translation key of a decision's name, so the screens show "Auto-approve" rather than AUTO_APPROVE. */
     function decisionKey(decision) {
-        return 'label.creditdecision.decision.' + (DECISION_CLASS[decision] ? decision : 'OTHER');
+        var name = decisionName(decision);
+        return 'label.creditdecision.decision.' + (DECISION_CLASS[name] ? name : 'OTHER');
     }
 
     function canSend(status) {
@@ -180,14 +192,78 @@
     }
 
     function decisionClass(decision) {
-        return DECISION_CLASS[decision] || '';
+        return DECISION_CLASS[decisionName(decision)] || '';
     }
 
     /* Bootstrap label colour for a decision, so it looks like the other labels in the app. */
     var LABEL_CLASS = {'AUTO_APPROVE': 'label-success', 'IC_REVIEW_REQUIRED': 'label-warning', 'INELIGIBLE': 'label-danger'};
 
     function labelClass(decision) {
-        return LABEL_CLASS[decision] || 'label-default';
+        return LABEL_CLASS[decisionName(decision)] || 'label-default';
+    }
+
+    /*
+     * Which assessment the tab is showing. Only CURRENT is a live assessment. Older status payloads without the field are
+     * read from the request status.
+     */
+    function attemptState(status) {
+        if (!status || !status.required) {
+            return 'NONE';
+        }
+        if (status.attemptState) {
+            return status.attemptState;
+        }
+        var result = outcome(status);
+        return result === 'decided' ? 'CURRENT' : (result === 'failed' ? 'FAILED' : 'NOT_SENT');
+    }
+
+    function isCurrent(status) {
+        return attemptState(status) === 'CURRENT';
+    }
+
+    var ATTEMPT_NOTICE = {
+        NOT_SENT: 'label.creditdecision.tab.notice.notsent',
+        HELD: 'label.creditdecision.tab.notice.held',
+        HELD_AFTER_DECISION: 'label.creditdecision.tab.notice.heldafterdecision',
+        FAILED: 'label.creditdecision.tab.notice.failed'
+    };
+
+    /*
+     * What the tab says when the latest attempt is not a completed, current assessment. A completed assessment that is no
+     * longer current is shown below the notice as superseded, never as current. Null when the assessment is current.
+     */
+    function attemptNoticeKey(status) {
+        var state = attemptState(status);
+        if (state === 'NOT_SENT' && status && status.priorCompleted) {
+            return 'label.creditdecision.tab.notice.reopened';
+        }
+        return ATTEMPT_NOTICE[state] || null;
+    }
+
+    /* Rule groups in the order the tab shows them: what failed first. */
+    var RULE_GROUPS = [
+        {status: 'FAILED', badge: 'label-danger'},
+        {status: 'DEFERRED', badge: 'label-warning'},
+        {status: 'NOT APPLICABLE', badge: 'label-default'},
+        {status: 'PASSED', badge: 'label-success'}
+    ];
+
+    /*
+     * Rule rows ({name, detail, status, badge}) grouped by their status. Each group starts with a header row
+     * ({header: true, status, badge, count}), and groups with no rules are left out.
+     */
+    function groupRules(rows) {
+        var grouped = [];
+        RULE_GROUPS.forEach(function (group) {
+            var items = (rows || []).filter(function (row) {
+                return row.status === group.status;
+            });
+            if (items.length) {
+                grouped.push({header: true, status: group.status, badge: group.badge, count: items.length});
+                grouped = grouped.concat(items);
+            }
+        });
+        return grouped;
     }
 
     function outcome(status) {
@@ -261,7 +337,8 @@
         }
         var result = outcome(status);
         if (result === 'decided') {
-            return 'label.creditdecision.page.meaning.' + (DECISION_CLASS[status.decision] ? status.decision : 'OTHER');
+            var name = decisionName(status.decision);
+            return 'label.creditdecision.page.meaning.' + (DECISION_CLASS[name] ? name : 'OTHER');
         }
         if (result === 'failed') {
             return 'label.creditdecision.page.meaning.FAILED';
@@ -301,6 +378,11 @@
 
     return {
         retry: retry,
+        attemptState: attemptState,
+        isCurrent: isCurrent,
+        attemptNoticeKey: attemptNoticeKey,
+        groupRules: groupRules,
+        decisionName: decisionName,
         isFinal: isFinal,
         showSend: showSend,
         reviewAdvice: reviewAdvice,

@@ -78,3 +78,47 @@ test('the exception queue says what happens next to each application', function 
     assert.equal(log.exceptionDot({kind: 'FAILED'}), 'nogo');
     assert.equal(log.exceptionDot({kind: 'HELD'}), 'review');
 });
+
+test('assessmentStatus and trancheNumber are sent and counted as filters (CGLT-883)', function () {
+    var q = log.query({assessmentStatus: 'INCOMPLETE', trancheNumber: '2'}, 1, 25);
+    assert.equal(q.assessmentStatus, 'INCOMPLETE');
+    assert.equal(q.trancheNumber, 2);
+    assert.equal(log.activeCount({assessmentStatus: 'INCOMPLETE', trancheNumber: 2}), 2);
+});
+
+test('parseRuleList distinguishes missing, empty and structured rule items (CGLT-883 / CGLT-884)', function () {
+    assert.deepEqual(log.parseRuleList(null), {state: 'missing', items: []});
+    assert.deepEqual(log.parseRuleList('[]'), {state: 'empty', items: []});
+    var parsed = log.parseRuleList('[{"rule":"MIN_AGE","evidence":"34 years"},"CRB_CLEAR"]');
+    assert.equal(parsed.state, 'items');
+    assert.equal(parsed.items.length, 2);
+    assert.equal(parsed.items[0].name, 'MIN_AGE');
+    assert.equal(parsed.items[0].detail, '34 years');
+    assert.equal(parsed.items[1].name, 'CRB_CLEAR');
+});
+
+test('normaliseDecision maps legacy GO, REVIEW and NO-GO to canonical translation keys', function () {
+    assert.equal(log.normaliseDecision('GO'), 'AUTO_APPROVE');
+    assert.equal(log.normaliseDecision('REVIEW'), 'IC_REVIEW_REQUIRED');
+    assert.equal(log.normaliseDecision('NO-GO'), 'INELIGIBLE');
+    assert.equal(log.normaliseDecision('NO_GO'), 'INELIGIBLE');
+    assert.equal(log.normaliseDecision('AUTO_APPROVE'), 'AUTO_APPROVE');
+    assert.equal(log.normaliseDecision(null), '');
+});
+
+test('a loan filter is sent as loanId, only when it is a positive whole number (CGLT-883)', function () {
+    assert.equal(log.loanId(' 42 '), 42);
+    assert.equal(log.loanId('0'), null);
+    assert.equal(log.loanId('4x2'), null);
+    assert.equal(log.loanId('-3'), null);
+    assert.equal(log.loanId(undefined), null);
+    assert.equal(log.query({loanId: '42'}, 1, 25).loanId, 42);
+    assert.equal(log.query({loanId: 'abc'}, 1, 25).loanId, undefined);
+    assert.equal(log.query(log.blank(), 1, 25).loanId, undefined);
+});
+
+test('a loan filter counts as an active filter', function () {
+    assert.equal(log.activeCount({loanId: '42'}), 1);
+    assert.equal(log.isFiltered({loanId: '42'}), true);
+    assert.equal(log.isFiltered({loanId: ''}), false);
+});

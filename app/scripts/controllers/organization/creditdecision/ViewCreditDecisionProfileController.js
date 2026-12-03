@@ -1,6 +1,6 @@
 (function (module) {
     mifosX.controllers = _.extend(module, {
-        ViewCreditDecisionProfileController: function (scope, resourceFactory, routeParams, location, $uibModal, $translate, $timeout) {
+        ViewCreditDecisionProfileController: function (scope, resourceFactory, routeParams, location, $uibModal, $translate, $timeout, $rootScope) {
             var profileId = routeParams.profileId;
             var TABS = ['data', 'policy', 'scope', 'test', 'versions', 'history'];
             var Policy = CreditDecisionPolicy;
@@ -45,12 +45,39 @@
                 });
             }
 
+            scope.canApprove = function () {
+                return scope.hasPermission('APPROVE_CREDITDECISION') || scope.hasPermission('ACTIVATE_CREDITDECISION_CHECKER');
+            };
+
+            // LoggedInUser exposes the login as .name (not .username) — CGLT-846 R3-41
+            function currentUsername() {
+                var session = scope.currentSession || ($rootScope && $rootScope.currentSession);
+                var user = session && session.user;
+                return user && (user.name || user.username);
+            }
+
+            function sameUser(name) {
+                var me = currentUsername();
+                return !!name && !!me && name.toLowerCase() === me.toLowerCase();
+            }
+
+            // The person who prepared or sent a version cannot approve or reject it, whatever their permissions (CGLT-886).
+            // The server refuses it too; this only keeps the button from being offered.
+            scope.canDecide = function () {
+                return scope.canApprove() && !sameUser(scope.pending && scope.pending.preparedBy) && !sameUser(scope.pending && scope.pending.submittedBy);
+            };
+
+            // The person who asked for Live cannot approve it. A second person does.
+            scope.canDecideLive = function () {
+                return scope.canApprove() && !sameUser(scope.profile && scope.profile.pendingBy);
+            };
+
             function select(versionNo) {
                 scope.version = _.find(scope.profile.versions, function (v) {
                     return v.versionNo === versionNo;
                 }) || scope.profile.versions[0];
                 scope.versionNo = scope.version.versionNo;
-                scope.editable = scope.version.status === 'DRAFT';
+                scope.editable = scope.version.status === 'DRAFT' && scope.hasPermission('CREATE_CREDITDECISION');
                 scope.edit = {
                     params: angular.copy(scope.version.params),
                     productIds: angular.copy(scope.version.productIds),
@@ -211,11 +238,23 @@
                 scope.canSubmit = scope.validation.ok && scope.policyCheck.ok;
                 scope.polScopes = policyScopes();
                 scope.polScopeSections = policyScopeSections(scope.polScopes);
+                var selectedId = scope.polSel;
                 scope.polCurrent = _.find(scope.polScopes, function (item) {
-                    return item.id === scope.polSel;
+                    return item.id === selectedId;
                 }) || scope.polScopes[0];
-                scope.polSel = scope.polCurrent.id;
+                if (scope.polCurrent) {
+                    scope.polSel = scope.polCurrent.id;
+                }
             }
+
+            /** Switch Everyone / country / product without relying on fragile $parent chains (ng-if creates a child scope). */
+            scope.selectPolicyScope = function (item) {
+                if (!item) {
+                    return;
+                }
+                scope.polSel = item.id;
+                scope.polCurrent = item;
+            };
 
             function currencyOf(productId) {
                 var p = scope.productsById[productId];
@@ -248,18 +287,52 @@
             }
 
             scope.polInherited = function (def) {
-                var item = scope.polCurrent;
-                if (!item || item.scope === Policy.GLOBAL) {
-                    return '';
-                }
-                var inh = Policy.inherited(scope.edit.policy, item.scope, item.scopeKey, def.key, item.currency);
+                var inh = scope.polInheritedInfo(def);
                 return inh ? String(inh.value) : '';
             };
 
-            scope.polInheritedFrom = function (def) {
+            scope.polInheritedInfo = function (def) {
                 var item = scope.polCurrent;
-                var inh = item && item.scope !== Policy.GLOBAL ? Policy.inherited(scope.edit.policy, item.scope, item.scopeKey, def.key, item.currency) : null;
+                if (!item || item.scope === Policy.GLOBAL) {
+                    return null;
+                }
+                return Policy.inherited(scope.edit.policy, item.scope, item.scopeKey, def.key, item.currency);
+            };
+
+            scope.polInheritedFromName = function (def) {
+                var inh = scope.polInheritedInfo(def);
+                if (!inh) {
+                    return '';
+                }
+                if (inh.from === Policy.GLOBAL) {
+                    return $translate.instant('label.creditdecision.policy.scope.everyone');
+                }
+                if (inh.from === Policy.COUNTRY) {
+                    var country = _.find(scope.polScopes, {scope: Policy.COUNTRY, scopeKey: inh.scopeKey});
+                    return country ? scope.polScopeName(country) : inh.scopeKey;
+                }
+                return inh.scopeKey;
+            };
+
+            scope.polInheritedFrom = function (def) {
+                var inh = scope.polInheritedInfo(def);
                 return inh ? $translate.instant('label.creditdecision.policy.from.' + inh.from, {key: inh.scopeKey}) : '';
+            };
+
+            scope.polHasOwnValue = function (def) {
+                var values = scope.polValues();
+                var raw = values && values[def.key];
+                return raw !== undefined && raw !== null && String(raw).trim() !== '';
+            };
+
+            scope.polShowsInherit = function (def) {
+                return scope.polCurrent && scope.polCurrent.scope !== Policy.GLOBAL
+                    && !scope.polHasOwnValue(def) && !!scope.polInherited(def);
+            };
+
+            scope.polIsOverride = function (def) {
+                return scope.polCurrent && scope.polCurrent.scope !== Policy.GLOBAL
+                    && scope.polHasOwnValue(def) && !!scope.polInherited(def);
             };
 
             scope.polValues = function () {
@@ -572,7 +645,7 @@
             };
         }
     });
-    mifosX.ng.application.controller('ViewCreditDecisionProfileController', ['$scope', 'ResourceFactory', '$routeParams', '$location', '$uibModal', '$translate', '$timeout', mifosX.controllers.ViewCreditDecisionProfileController]).run(function ($log) {
+    mifosX.ng.application.controller('ViewCreditDecisionProfileController', ['$scope', 'ResourceFactory', '$routeParams', '$location', '$uibModal', '$translate', '$timeout', '$rootScope', mifosX.controllers.ViewCreditDecisionProfileController]).run(function ($log) {
         $log.info('ViewCreditDecisionProfileController initialized');
     });
 }(mifosX.controllers || {}));
