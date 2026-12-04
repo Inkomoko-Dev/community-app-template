@@ -19,6 +19,7 @@
             scope.requestIdentifier = "loanId";
             scope.isExtendLoanLifeCycleConfig = false;
             scope.pendingHistoricalCorrections = [];
+            scope.pendingCreditDecisionProfiles = [];
 
             // CGLT-656: historical penalty waivers held for approval. Loaded on tab select rather than up front,
             // matching the other queues on this screen.
@@ -26,6 +27,37 @@
                 resourceFactory.historicalPenaltyWaiverResource.getAll({}, function (data) {
                     scope.pendingHistoricalCorrections = data || [];
                 });
+            };
+
+            // CGLT-886 TC-17: dedicated Maker & Checker queue for credit decision profiles awaiting approval.
+            scope.getPendingCreditDecisionProfiles = function () {
+                resourceFactory.creditDecisionProfileResource.getAll(function (profiles) {
+                    scope.pendingCreditDecisionProfiles = _.chain(profiles || []).map(function (profile) {
+                        var pending = _.find(profile.versions, function (v) {
+                            return v.status === 'PENDING';
+                        });
+                        if (!pending && !profile.pendingMode) {
+                            return null;
+                        }
+                        return {
+                            id: profile.id,
+                            name: profile.name,
+                            versionNo: pending && pending.versionNo,
+                            submittedBy: (pending && (pending.submittedBy || pending.preparedBy)) || profile.pendingBy,
+                            pendingMode: !!profile.pendingMode
+                        };
+                    }).compact().value();
+                });
+            };
+
+            scope.openCreditDecisionProfile = function (profile) {
+                location.path('/creditdecision/profile/' + profile.id);
+            };
+
+            scope.canSeeCreditDecisionTasks = function () {
+                return scope.hasPermission('APPROVE_CREDITDECISION')
+                    || scope.hasPermission('ACTIVATE_CREDITDECISION_CHECKER')
+                    || scope.hasPermission('READ_CREDITDECISION');
             };
 
             scope.approveHistoricalCorrection = function (waiver) {

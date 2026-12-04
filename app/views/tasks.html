@@ -1501,6 +1501,50 @@
                             </div>
                         </uib-tab>
 
+                        <uib-tab heading="{{'label.heading.creditdecisionprofiles' | translate}}"
+                                 ng-if="canSeeCreditDecisionTasks()"
+                                 select="getPendingCreditDecisionProfiles()">
+                            <div>
+                                <p class="help-block">{{'label.creditdecision.tasks.help' | translate}}</p>
+                                <table class="table condensed-table">
+                                    <thead>
+                                    <tr class="graybg">
+                                        <th>{{'label.creditdecision.profiles.col.profile' | translate}}</th>
+                                        <th>{{'label.heading.version' | translate}}</th>
+                                        <th>{{'label.heading.user' | translate}}</th>
+                                        <th>{{'label.heading.status' | translate}}</th>
+                                        <th></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr class="pointer-main" ng-repeat="profile in pendingCreditDecisionProfiles"
+                                        ng-click="openCreditDecisionProfile(profile)">
+                                        <td class="pointer">{{profile.name}}</td>
+                                        <td class="pointer">
+                                            <span ng-if="profile.versionNo">v{{profile.versionNo}}</span>
+                                            <span class="cd-muted" ng-if="!profile.versionNo">—</span>
+                                        </td>
+                                        <td class="pointer">{{profile.submittedBy}}</td>
+                                        <td class="pointer">
+                                            <span ng-if="profile.versionNo">{{'label.creditdecision.status.PENDING' | translate}}</span>
+                                            <span ng-if="!profile.versionNo && profile.pendingMode">{{'label.creditdecision.tasks.liverequest' | translate}}</span>
+                                        </td>
+                                        <td>
+                                            <a class="btn btn-primary btn-sm"
+                                               href="#/creditdecision/profile/{{profile.id}}"
+                                               ng-click="$event.stopPropagation()">
+                                                {{'label.creditdecision.tasks.open' | translate}}
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    <tr ng-if="pendingCreditDecisionProfiles.length === 0">
+                                        <td colspan="5">{{'label.message.nodataavailable' | translate}}</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </uib-tab>
+
                         <uib-tab heading="{{'label.heading.rescheduleloan' | translate}}" has-permission='READ_LOAN'>
                             <div class="head-affix">
                                 <table class="table condensed-table">

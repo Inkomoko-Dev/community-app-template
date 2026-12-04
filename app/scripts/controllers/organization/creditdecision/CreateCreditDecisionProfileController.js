@@ -7,6 +7,12 @@
             scope.picker = {q: ''};
             scope.profiles = [];
             scope.submitted = false;
+            // TC-08: never render a usable create form without CREATE — direct URL must deny clearly.
+            scope.permissionDenied = !(scope.hasPermission && scope.hasPermission('CREATE_CREDITDECISION'));
+
+            if (scope.permissionDenied) {
+                return;
+            }
 
             resourceFactory.creditDecisionProductsResource.getAll(function (products) {
                 scope.productGroups = CreditDecisionRequest.groupByCurrency(products);
@@ -40,6 +46,10 @@
             };
 
             scope.submit = function () {
+                if (scope.permissionDenied || !(scope.hasPermission && scope.hasPermission('CREATE_CREDITDECISION'))) {
+                    scope.permissionDenied = true;
+                    return;
+                }
                 scope.submitted = true;
                 if (scope.nameBlank() || !scope.formData.productIds.length) {
                     // Keep the click from feeling broken: surface why create was blocked.
