@@ -6423,6 +6423,7 @@
   "label.creditdecision.policy.unit.PERCENT": "%",
   "label.creditdecision.policy.error.number": "Enter a number",
   "label.creditdecision.policy.error.negative": "Cannot be negative",
+  "label.creditdecision.policy.error.minLoanPositive": "Smallest loan must be greater than zero",
   "label.creditdecision.policy.error.whole": "Must be a whole number",
   "label.creditdecision.policy.error.max100": "Cannot be more than 100%",
   "label.creditdecision.policy.error.maxScore": "Cannot be more than 1000",

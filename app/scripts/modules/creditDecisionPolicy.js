@@ -163,6 +163,9 @@
                     errors[where] = 'number';
                 } else if (n < 0) {
                     errors[where] = 'negative';
+                } else if (def.key === 'minLoanAmount' && n === 0) {
+                    // zero is valid for DPD / arrears; a zero minimum loan is not (WP1 global policy)
+                    errors[where] = 'minLoanPositive';
                 } else if (def.unit !== 'AMOUNT' && Math.floor(n) !== n) {
                     errors[where] = 'whole';
                 } else if (def.unit === 'PERCENT' && n > 100) {

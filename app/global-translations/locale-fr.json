@@ -4752,6 +4752,7 @@
 	"label.creditdecision.policy.unit.PERCENT": "%",
 	"label.creditdecision.policy.error.number": "Saisissez un nombre",
 	"label.creditdecision.policy.error.negative": "Ne peut pas être négatif",
+	"label.creditdecision.policy.error.minLoanPositive": "Le plus petit prêt doit être supérieur à zéro",
 	"label.creditdecision.policy.error.whole": "Doit être un nombre entier",
 	"label.creditdecision.policy.error.max100": "Ne peut pas dépasser 100 %",
 	"label.creditdecision.policy.error.maxScore": "Ne peut pas dépasser 1000",
