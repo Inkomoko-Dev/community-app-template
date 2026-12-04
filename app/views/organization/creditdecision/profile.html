@@ -47,7 +47,7 @@
             <div class="cd-note warn" ng-if="version.status == 'PENDING' && tab != 'versions'">
                 <span>{{'label.creditdecision.banner.pending.text' | translate:{by: version.preparedBy} }}</span>
                 <span>
-                    <a class="btn btn-default btn-sm" href="#/tasks">{{'label.anchor.viewcheckerinbox' | translate}}</a>
+                    <a class="btn btn-default btn-sm" href="#/tasks">{{'label.creditdecision.tasks.openqueue' | translate}}</a>
                     <a class="btn btn-default btn-sm" ng-click="go('versions')">{{'label.creditdecision.button.openversions' | translate}}</a>
                 </span>
             </div>
