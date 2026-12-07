@@ -83,3 +83,35 @@ test('products are grouped by currency in the order first seen', function () {
         return g.currencyCode + ':' + g.products.length;
     }), ['KES:2', 'RWF:1']);
 });
+
+test('the preview carries the six CBS identifiers the engine receives with every application', function () {
+    const sample = cd.SAMPLES[0];
+    const built = cd.build([param('amount', true, 'requestedAmount')], sample, 'p');
+
+    assert.deepEqual(Object.keys(built.payload).slice(0, 8),
+        ['requestId', 'loanId', 'clientId', 'applicationId', 'customerId', 'countryCode', 'entityId', 'loanProductId']);
+    assert.equal(built.payload.loanId, sample.loanId);
+    assert.equal(built.payload.clientId, sample.clientId);
+    assert.equal(built.payload.countryCode, 'KE');
+    assert.equal(built.payload.entityId, sample.entityId);
+    assert.equal(built.payload.loanProductId, sample.loanProductId);
+    assert.equal(built.payload.loanProductName, sample.product);
+});
+
+test('the preview shows the rule-selection fields under their API names and leaves out what a customer does not have', function () {
+    const params = [
+        param('custCat', true, 'customerCategory', 'null'), param('bizStage', true, 'businessStage', 'omit'),
+        param('loanCycle', true, 'loanCycle', 'null'), param('doneCycles', true, 'completedLoanCycles', 'null'),
+        param('tranche', true, 'trancheNumber', 'null'), param('selLimit', true, 'selectedLoanLimit', 'omit'),
+        param('monthlyRepay', true, 'monthlyRepaymentAmount', 'omit')
+    ];
+    const first = cd.build(params, cd.SAMPLES[2], 'p'); // first loan: cycle 1, nothing completed, no tranche, not approved
+
+    assert.equal(first.payload.parameters.customerCategory, 'Refugee');
+    assert.equal(first.payload.parameters.businessStage, 'Idea');
+    assert.equal(first.payload.parameters.loanCycle, 1);
+    assert.equal(first.payload.parameters.completedLoanCycles, 0);
+    assert.equal(first.payload.parameters.trancheNumber, null);
+    assert.equal('selectedLoanLimit' in first.payload.parameters, false);
+    assert.equal(first.payload.parameters.monthlyRepaymentAmount, 2800);
+});
