@@ -168,7 +168,7 @@
      * Decisions stored before the engine contract used GO, REVIEW and NO-GO. They are shown under the current names, so an
      * old NO-GO reads as Ineligible rather than as an unknown decision.
      */
-    var LEGACY_DECISION = {'GO': 'AUTO_APPROVE', 'REVIEW': 'IC_REVIEW_REQUIRED', 'NO-GO': 'INELIGIBLE'};
+    var LEGACY_DECISION = {'GO': 'AUTO_APPROVE', 'REVIEW': 'IC_REVIEW_REQUIRED', 'NO-GO': 'INELIGIBLE', 'NO_GO': 'INELIGIBLE'};
 
     function decisionName(decision) {
         var name = String(decision === null || decision === undefined ? '' : decision).trim().toUpperCase();
@@ -223,6 +223,7 @@
 
     var ATTEMPT_NOTICE = {
         NOT_SENT: 'label.creditdecision.tab.notice.notsent',
+        SENT: 'label.creditdecision.tab.notice.sent',
         HELD: 'label.creditdecision.tab.notice.held',
         HELD_AFTER_DECISION: 'label.creditdecision.tab.notice.heldafterdecision',
         FAILED: 'label.creditdecision.tab.notice.failed'
@@ -238,6 +239,20 @@
             return 'label.creditdecision.tab.notice.reopened';
         }
         return ATTEMPT_NOTICE[state] || null;
+    }
+
+    /*
+     * The decision the engine recommended, when it is known. The routed decision (where CBS sent the application) is the
+     * fallback for payloads from before the engine decision was returned (CGLT-884 D-01).
+     */
+    function engineDecisionOf(status) {
+        return status && (status.engineDecision || status.decision);
+    }
+
+    /* True when CBS routed the application somewhere other than the engine's recommendation, so both are shown. */
+    function routedDiffers(status) {
+        return !!status && !!status.engineDecision && !!status.decision &&
+            decisionName(status.engineDecision) !== decisionName(status.decision);
     }
 
     /* Rule groups in the order the tab shows them: what failed first. */
@@ -381,6 +396,8 @@
         attemptState: attemptState,
         isCurrent: isCurrent,
         attemptNoticeKey: attemptNoticeKey,
+        engineDecisionOf: engineDecisionOf,
+        routedDiffers: routedDiffers,
         groupRules: groupRules,
         decisionName: decisionName,
         isFinal: isFinal,
