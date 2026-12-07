@@ -87,6 +87,9 @@
                 '                <span class="label" ng-class="labelClassOf(status)" id="cd-record-decision">{{decisionKeyOf(status) | translate}}</span>' +
                 '                <span class="text-muted small" ng-if="status.score !== null && status.score !== undefined">&nbsp;({{\'label.creditdecision.loan.score\' | translate}}: {{status.score}})</span>' +
                 '              </div>' +
+                '              <div class="text-muted small" ng-if="routedDiffers()" id="cd-record-routed" style="margin-top: 4px;">' +
+                '                {{\'label.creditdecision.tab.routedto\' | translate}}: {{routedKeyOf(status) | translate}}' +
+                '              </div>' +
                 '            </div>' +
                 '            <div class="col-sm-4">' +
                 '              <div class="text-muted small">{{\'label.creditdecision.log.recommendedaction\' | translate}}</div>' +
@@ -141,7 +144,8 @@
                 '            <tr><th>Decision ID</th><td><code>{{status.decisionId || \'-\'}}</code></td><th>Request ID</th><td><code>{{status.requestId || \'-\'}}</code></td></tr>' +
                 '            <tr><th>Loan ID</th><td>{{status.loanId || \'-\'}}</td><th>Decision Scenario</th><td>{{status.decisionScenario || \'-\'}}</td></tr>' +
                 '            <tr><th>Tranche Number</th><td>{{status.trancheNumber !== null && status.trancheNumber !== undefined ? status.trancheNumber : \'-\'}}</td><th>Policy Version</th><td>{{status.policyVersion || \'-\'}}</td></tr>' +
-                '            <tr><th>Decision</th><td>{{status.decision || \'-\'}}</td><th>Recommended Action</th><td>{{status.recommendedAction || \'-\'}}</td></tr>' +
+                '            <tr><th>{{\'label.creditdecision.tab.engineDecision\' | translate}}</th><td>{{status.engineDecision || \'-\'}}</td><th>{{\'label.creditdecision.tab.routedDecision\' | translate}}</th><td>{{status.decision || \'-\'}}</td></tr>' +
+                '            <tr><th>Recommended Action</th><td colspan="3">{{status.recommendedAction || \'-\'}}</td></tr>' +
                 '            <tr><th>Decision Timestamp</th><td>{{status.decisionTimestamp || \'-\'}}</td><th>Assessment Status</th><td>{{assessmentStatusLabel()}}</td></tr>' +
                 '            <tr ng-if="status.riskTier || status.maxExposure !== null && status.maxExposure !== undefined"><th>{{\'label.creditdecision.page.risktier\' | translate}}</th><td>{{status.riskTier || \'-\'}}</td><th>{{\'label.creditdecision.page.maxexposure\' | translate}}</th><td>{{status.maxExposure !== null && status.maxExposure !== undefined ? (status.maxExposure | number:0) : \'-\'}}</td></tr>' +
                 '            <tr><th>{{\'label.creditdecision.page.model\' | translate}}</th><td>{{status.modelVersion || \'-\'}}</td><th>{{\'label.creditdecision.record.profile\' | translate}}</th><td>{{profile()}}</td></tr>' +
@@ -168,7 +172,7 @@
                 '          </tr>' +
                 '          <tr>' +
                 '            <th>Policy Version</th><td id="cd-record-prior-policy">{{status.priorCompleted.policyVersion || \'-\'}}</td>' +
-                '            <th>{{\'label.creditdecision.log.col.assessmentstatus\' | translate}}</th><td>{{status.priorCompleted.assessmentStatus || \'COMPLETED\'}}</td>' +
+                '            <th>{{\'label.creditdecision.log.col.assessmentstatus\' | translate}}</th><td>{{status.priorCompleted.assessmentStatus || (\'label.creditdecision.tab.assessment.notrecorded\' | translate)}}</td>' +
                 '          </tr>' +
                 '        </table>' +
                 '        <div style="margin-top: 12px;">' +
@@ -286,8 +290,9 @@
                         if (s.assessmentStatus) {
                             return s.assessmentStatus;
                         }
+                        // decided before the assessment record existed: say so, rather than claim it was completed (CGLT-884 D-03)
                         if (s.requestStatus === 'DECIDED') {
-                            return 'COMPLETED';
+                            return $translate.instant('label.creditdecision.tab.assessment.notrecorded');
                         }
                         if (s.requestStatus === 'FAILED') {
                             return 'FAILED';
@@ -307,10 +312,17 @@
                         }
                         return 'label-default';
                     };
+                    // the engine's recommendation is the headline; the routed decision is shown beside it when it differs
                     scope.labelClassOf = function (source) {
-                        return logic.labelClass(source && source.decision);
+                        return logic.labelClass(logic.engineDecisionOf(source));
                     };
                     scope.decisionKeyOf = function (source) {
+                        return logic.decisionKey(logic.engineDecisionOf(source));
+                    };
+                    scope.routedDiffers = function () {
+                        return logic.routedDiffers(scope.status);
+                    };
+                    scope.routedKeyOf = function (source) {
                         return logic.decisionKey(source && source.decision);
                     };
                     scope.reasons = function () {
