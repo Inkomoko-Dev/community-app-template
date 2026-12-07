@@ -564,14 +564,14 @@
         <div ng-show="multiDisburseLoan">
             <hr/>
             <label><strong>{{ 'label.heading.tranchedetails' | translate }}</strong></label>
-            <table class="width100">
+            <table class="tranche-summary">
                 <tr>
-                    <td class="width14">
+                    <td>
                         <label>{{'label.input.firsttrancheprincipal' | translate}}:
                             <i class="fa fa-question-circle" uib-tooltip="{{ 'label.tooltip.firsttrancheprincipal' | translate }}" tooltip-append-to-body="true"></i>
                         </label>
                     </td>
-                    <td class="width36 paddedbottom10">
+                    <td>
                         <div class="percentage-choice">
                             <div class="percentage-choice-input">
                                 <input ng-if="formData.firstTrancheAsPercentage" id="firstTrancheAmount" type="text" class="form-control"
@@ -589,12 +589,12 @@
                             </div>
                         </div>
                     </td>
-                    <td class="width14">
+                    <td>
                         <label>{{'label.input.firstinstallmentprincipal' | translate}}:
                             <i class="fa fa-question-circle" uib-tooltip="{{ 'label.tooltip.loan.firstinstallmentprincipal' | translate }}" tooltip-append-to-body="true"></i>
                         </label>
                     </td>
-                    <td class="width36 paddedbottom10">
+                    <td>
                         <div class="percentage-choice">
                             <div class="percentage-choice-input">
                                 <input ng-if="formData.firstInstallmentAsPercentage" id="firstInstallmentPrincipal" type="text" class="form-control"
@@ -619,7 +619,7 @@
                     <i class="fa fa-plus"></i>&nbsp;{{ 'label.button.addTranche' | translate }}
                 </button>
             </p>
-            <table class="table width100" ng-show="formData.disbursementData.length>0">
+            <table class="tranche-rows" ng-show="formData.disbursementData.length>0">
                 <thead>
                 <tr class="graybg">
                     <th>{{'label.input.expecteddisbursementon' | translate}}</th>
