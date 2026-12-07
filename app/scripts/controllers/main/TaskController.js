@@ -1,6 +1,6 @@
 (function (module) {
     mifosX.controllers = _.extend(module, {
-        TaskController: function (scope, resourceFactory, route, dateFilter, $uibModal, location) {
+        TaskController: function (scope, resourceFactory, route, dateFilter, $uibModal, location, $rootScope) {
             scope.clients = [];
             scope.loans = [];
             scope.offices = [];
@@ -29,24 +29,37 @@
                 });
             };
 
-            // CGLT-886 TC-17: dedicated Maker & Checker queue for credit decision profiles awaiting approval.
+            // CGLT-886 TC-17: dedicated Maker & Checker queue for credit decision profiles awaiting approval. A profile
+            // can have a version waiting for approval and a request to go Live; each is its own row so each can be
+            // approved or rejected here without opening the profile.
             scope.getPendingCreditDecisionProfiles = function () {
                 resourceFactory.creditDecisionProfileResource.getAll(function (profiles) {
-                    scope.pendingCreditDecisionProfiles = _.chain(profiles || []).map(function (profile) {
+                    var rows = [];
+                    _.each(profiles || [], function (profile) {
                         var pending = _.find(profile.versions, function (v) {
                             return v.status === 'PENDING';
                         });
-                        if (!pending && !profile.pendingMode) {
-                            return null;
+                        if (pending) {
+                            rows.push({
+                                type: 'version',
+                                id: profile.id,
+                                name: profile.name,
+                                versionNo: pending.versionNo,
+                                submittedBy: pending.submittedBy || pending.preparedBy,
+                                preparedBy: pending.preparedBy
+                            });
                         }
-                        return {
-                            id: profile.id,
-                            name: profile.name,
-                            versionNo: pending && pending.versionNo,
-                            submittedBy: (pending && (pending.submittedBy || pending.preparedBy)) || profile.pendingBy,
-                            pendingMode: !!profile.pendingMode
-                        };
-                    }).compact().value();
+                        if (profile.pendingMode) {
+                            rows.push({
+                                type: 'live',
+                                id: profile.id,
+                                name: profile.name,
+                                submittedBy: profile.pendingBy,
+                                preparedBy: profile.pendingBy
+                            });
+                        }
+                    });
+                    scope.pendingCreditDecisionProfiles = rows;
                 });
             };
 
@@ -58,6 +71,92 @@
                 return scope.hasPermission('APPROVE_CREDITDECISION')
                     || scope.hasPermission('ACTIVATE_CREDITDECISION_CHECKER')
                     || scope.hasPermission('READ_CREDITDECISION');
+            };
+
+            function canApproveCreditDecision() {
+                return scope.hasPermission('APPROVE_CREDITDECISION') || scope.hasPermission('ACTIVATE_CREDITDECISION_CHECKER');
+            }
+
+            function sameCreditDecisionUser(name) {
+                var session = scope.currentSession || ($rootScope && $rootScope.currentSession);
+                var user = session && session.user;
+                var me = user && (user.name || user.username);
+                return !!name && !!me && name.toLowerCase() === me.toLowerCase();
+            }
+
+            // Whoever prepared or sent it cannot approve it. The server refuses it too; this only keeps the button away.
+            scope.canApproveCreditDecisionTask = function (row) {
+                return canApproveCreditDecision() && !sameCreditDecisionUser(row.preparedBy) && !sameCreditDecisionUser(row.submittedBy);
+            };
+
+            // A version is returned by someone other than its maker. A Live request can be turned down by any approver
+            // (the profile page offers the same as "Cancel request").
+            scope.canRejectCreditDecisionTask = function (row) {
+                return row.type === 'live' ? canApproveCreditDecision() : scope.canApproveCreditDecisionTask(row);
+            };
+
+            function askCreditDecision(templateId, row, onOk) {
+                $uibModal.open({
+                    templateUrl: templateId,
+                    controller: ['$scope', '$uibModalInstance', 'data', function ($scope, $uibModalInstance, data) {
+                        $scope.data = data;
+                        $scope.form = {reason: ''};
+                        $scope.attempted = false;
+                        $scope.ok = function () {
+                            $scope.attempted = true;
+                            if (templateId === 'cdTaskReject.html' && data.type === 'version' && !$scope.form.reason.trim()) {
+                                return;
+                            }
+                            $uibModalInstance.close($scope.form.reason.trim());
+                        };
+                        $scope.cancel = function () {
+                            $uibModalInstance.dismiss('cancel');
+                        };
+                    }],
+                    resolve: {
+                        data: function () {
+                            return row;
+                        }
+                    }
+                }).result.then(onOk, function () {
+                });
+            }
+
+            function creditDecisionDone(row) {
+                return function () {
+                    row.busy = false;
+                    scope.getPendingCreditDecisionProfiles();
+                };
+            }
+
+            scope.approveCreditDecisionTask = function (row) {
+                askCreditDecision('cdTaskApprove.html', row, function () {
+                    row.busy = true;
+                    var done = creditDecisionDone(row);
+                    var failed = function () {
+                        row.busy = false;
+                    };
+                    if (row.type === 'live') {
+                        resourceFactory.creditDecisionModeResource.command({profileId: row.id, command: 'approve'}, {}, done, failed);
+                    } else {
+                        resourceFactory.creditDecisionVersionResource.command({profileId: row.id, versionNo: row.versionNo, command: 'approve'}, {}, done, failed);
+                    }
+                });
+            };
+
+            scope.rejectCreditDecisionTask = function (row) {
+                askCreditDecision('cdTaskReject.html', row, function (reason) {
+                    row.busy = true;
+                    var done = creditDecisionDone(row);
+                    var failed = function () {
+                        row.busy = false;
+                    };
+                    if (row.type === 'live') {
+                        resourceFactory.creditDecisionModeResource.command({profileId: row.id, command: 'cancel'}, {}, done, failed);
+                    } else {
+                        resourceFactory.creditDecisionVersionResource.command({profileId: row.id, versionNo: row.versionNo, command: 'reject'}, {reason: reason}, done, failed);
+                    }
+                });
             };
 
             scope.approveHistoricalCorrection = function (waiver) {
@@ -858,7 +957,7 @@
             });
         }
     });
-    mifosX.ng.application.controller('TaskController', ['$scope', 'ResourceFactory', '$route', 'dateFilter', '$uibModal', '$location', mifosX.controllers.TaskController]).run(function ($log) {
+    mifosX.ng.application.controller('TaskController', ['$scope', 'ResourceFactory', '$route', 'dateFilter', '$uibModal', '$location', '$rootScope', mifosX.controllers.TaskController]).run(function ($log) {
         $log.info("TaskController initialized");
     });
 }(mifosX.controllers || {}));
