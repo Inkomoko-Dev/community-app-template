@@ -63,6 +63,17 @@
                 });
             };
 
+            // Search box above the queue: matches the profile name, the person who sent it, and the version (v2 or 2).
+            scope.creditDecisionFilter = {text: ''};
+            scope.matchesCreditDecisionFilter = function (row) {
+                var text = (scope.creditDecisionFilter.text || '').trim().toLowerCase();
+                if (!text) {
+                    return true;
+                }
+                var haystack = [row.name, row.submittedBy, row.versionNo ? 'v' + row.versionNo : ''].join(' ').toLowerCase();
+                return haystack.indexOf(text) >= 0;
+            };
+
             scope.openCreditDecisionProfile = function (profile) {
                 location.path('/creditdecision/profile/' + profile.id);
             };
