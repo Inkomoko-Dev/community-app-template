@@ -1540,6 +1540,11 @@
                                         <button class="btn btn-danger" ng-click="ok()">{{'label.creditdecision.button.reject' | translate}}</button>
                                     </div>
                                 </script>
+                                <div class="form-group">
+                                    <input type="text" ng-model="creditDecisionFilter.text"
+                                           class="input-sm form-control"
+                                           placeholder="{{'label.input.filterbyname' | translate}}">
+                                </div>
                                 <table class="table condensed-table">
                                     <thead>
                                     <tr class="graybg">
@@ -1551,7 +1556,7 @@
                                     </tr>
                                     </thead>
                                     <tbody>
-                                    <tr class="pointer-main" ng-repeat="profile in pendingCreditDecisionProfiles"
+                                    <tr class="pointer-main" ng-repeat="profile in pendingCreditDecisionProfiles | filter:matchesCreditDecisionFilter"
                                         ng-click="openCreditDecisionProfile(profile)">
                                         <td class="pointer">{{profile.name}}</td>
                                         <td class="pointer">
@@ -1582,7 +1587,7 @@
                                             </a>
                                         </td>
                                     </tr>
-                                    <tr ng-if="pendingCreditDecisionProfiles.length === 0">
+                                    <tr ng-if="(pendingCreditDecisionProfiles | filter:matchesCreditDecisionFilter).length === 0">
                                         <td colspan="5">{{'label.message.nodataavailable' | translate}}</td>
                                     </tr>
                                     </tbody>
