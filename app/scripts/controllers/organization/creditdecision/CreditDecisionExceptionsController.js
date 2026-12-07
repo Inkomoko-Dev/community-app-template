@@ -13,6 +13,23 @@
             scope.loading = false;
             scope.failed = false;
 
+            scope.filter = {search: '', kind: '', reason: '', productId: ''};
+            scope.kinds = ['FAILED', 'HELD', 'STUCK'];
+            scope.reasons = Log.EXCEPTION_REASONS;
+            scope.products = [];
+            resourceFactory.loanProductResource.getAllLoanProducts(function (products) {
+                scope.products = products || [];
+            });
+
+            scope.filtered = function () {
+                return Object.keys(Log.exceptionQuery(scope.filter)).length > 0;
+            };
+
+            scope.clearFilter = function () {
+                scope.filter = {search: '', kind: '', reason: '', productId: ''};
+                scope.load();
+            };
+
             scope.next = Log.exceptionNext;
             scope.dot = Log.exceptionDot;
 
@@ -36,7 +53,7 @@
             scope.load = function () {
                 scope.loading = true;
                 scope.failed = false;
-                resourceFactory.creditDecisionExceptionsResource.get(function (rows) {
+                resourceFactory.creditDecisionExceptionsResource.get(Log.exceptionQuery(scope.filter), function (rows) {
                     scope.rows = rows;
                     scope.loaded = true;
                     scope.loading = false;

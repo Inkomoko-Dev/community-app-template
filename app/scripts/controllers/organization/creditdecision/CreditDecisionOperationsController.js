@@ -15,6 +15,23 @@
                 scope.products = products || [];
             });
 
+            scope.distributions = [
+                {id: 'cd-by-product', field: 'byProduct', title: 'label.creditdecision.operations.byproduct', column: 'label.creditdecision.operations.product'},
+                {id: 'cd-by-risk', field: 'byRiskTier', title: 'label.creditdecision.operations.byrisk', column: 'label.creditdecision.operations.risktier'},
+                {id: 'cd-dropoff', field: 'dropOffReasons', title: 'label.creditdecision.operations.dropoff', column: 'label.creditdecision.exceptions.col.reason'}
+            ];
+
+            // Turnaround is minutes or hours for people, not thousands of milliseconds.
+            scope.duration = function (ms) {
+                if (ms === null || ms === undefined) { return '-'; }
+                if (ms < 1000) { return ms + ' ms'; }
+                var seconds = Math.round(ms / 1000);
+                if (seconds < 90) { return seconds + ' s'; }
+                var minutes = Math.round(seconds / 60);
+                if (minutes < 120) { return minutes + ' min'; }
+                return (Math.round(minutes / 6) / 10) + ' h';
+            };
+
             scope.load = function () {
                 scope.loading = true;
                 var params = {};
