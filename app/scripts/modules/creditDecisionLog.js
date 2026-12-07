@@ -210,6 +210,24 @@
         }
     }
 
+    /** Reason tags the exception queue can be narrowed by (the backend accepts any tag; these are the common ones). */
+    var EXCEPTION_REASONS = ['ENGINE_TIMEOUT', 'ENGINE_UNAVAILABLE', 'PAYLOAD_VALIDATION', 'MISSING_KYC', 'BUREAU_MISSING', 'POLICY_HOLD',
+        'SEND_STUCK', 'KILL_SWITCH', 'ENGINE_OUTCOME_CONFLICT', 'REVALIDATION_ARREARS', 'REVALIDATION_CONCURRENT_LOANS',
+        'REVALIDATION_STATUS_CHANGED'];
+
+    /** Query string parameters for the exception queue; blank filters are left out. */
+    function exceptionQuery(filter) {
+        var f = filter || {};
+        var params = {};
+        ['search', 'kind', 'reason', 'productId'].forEach(function (k) {
+            var v = f[k];
+            if (v !== undefined && v !== null && String(v).trim() !== '') {
+                params[k] = String(v).trim();
+            }
+        });
+        return params;
+    }
+
     function exceptionNext(row) {
         var r = row || {};
         if (r.kind === 'HELD') {
@@ -233,6 +251,8 @@
 
     return {
         exceptionNext: exceptionNext,
+        exceptionQuery: exceptionQuery,
+        EXCEPTION_REASONS: EXCEPTION_REASONS,
         exceptionDot: exceptionDot,
         PAGE_SIZES: PAGE_SIZES,
         SORTS: SORTS,

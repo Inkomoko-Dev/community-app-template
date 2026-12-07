@@ -113,3 +113,11 @@ test('a loan filter counts as an active filter', function () {
     assert.equal(log.isFiltered({loanId: '42'}), true);
     assert.equal(log.isFiltered({loanId: ''}), false);
 });
+
+test('the exception queue query keeps only the filters that were filled in', function () {
+    assert.deepEqual(log.exceptionQuery({}), {});
+    assert.deepEqual(log.exceptionQuery({search: '  A-12 ', kind: '', reason: '   ', productId: 3}),
+        {search: 'A-12', productId: '3'});
+    assert.deepEqual(log.exceptionQuery({kind: 'HELD', reason: 'MISSING_KYC'}), {kind: 'HELD', reason: 'MISSING_KYC'});
+    assert.ok(log.EXCEPTION_REASONS.indexOf('MISSING_KYC') >= 0);
+});

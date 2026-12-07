@@ -48,8 +48,36 @@
                 <div><b>{{metrics.autoApproveRate}}%</b><span>{{'label.creditdecision.operations.autorate' | translate}}</span></div>
                 <div><b>{{metrics.reviewRate}}%</b><span>{{'label.creditdecision.operations.reviewrate' | translate}}</span></div>
                 <div><b>{{metrics.exceptionRate}}%</b><span>{{'label.creditdecision.operations.exceptionrate' | translate}}</span></div>
-                <div><b>{{metrics.tatP50Ms || '-'}}</b><span>{{'label.creditdecision.operations.tatp50' | translate}}</span></div>
-                <div><b>{{metrics.tatP95Ms || '-'}}</b><span>{{'label.creditdecision.operations.tatp95' | translate}}</span></div>
+                <div><b>{{duration(metrics.tatP50Ms)}}</b><span>{{'label.creditdecision.operations.tatp50' | translate}}</span></div>
+                <div><b>{{duration(metrics.tatP95Ms)}}</b><span>{{'label.creditdecision.operations.tatp95' | translate}}</span></div>
+                <div><b>{{metrics.slaRate}}%</b><span>{{'label.creditdecision.operations.sla' | translate:{minutes: metrics.slaMinutes} }}</span></div>
+                <div><b>{{metrics.breachedSla}}</b><span>{{'label.creditdecision.operations.slabreached' | translate}}</span></div>
+                <div><b>{{duration(metrics.engineReplyP50Ms)}}</b><span>{{'label.creditdecision.operations.enginep50' | translate}}</span></div>
+                <div><b>{{duration(metrics.engineReplyP95Ms)}}</b><span>{{'label.creditdecision.operations.enginep95' | translate}}</span></div>
+            </div>
+            <p class="cd-muted cd-small" ng-if="metrics" id="cd-metrics-basis">
+                {{'label.creditdecision.operations.basis' | translate:{rows: metrics.logRows, apps: metrics.throughput, resends: metrics.resends, shadow: metrics.shadowRows, manual: metrics.manualRows} }}
+            </p>
+
+            <div class="row" ng-if="metrics">
+                <div class="col-sm-4" ng-repeat="dist in distributions">
+                    <h5>{{dist.title | translate}}</h5>
+                    <table class="cd-table" id="{{dist.id}}">
+                        <thead>
+                        <tr>
+                            <th>{{dist.column | translate}}</th>
+                            <th>{{'label.creditdecision.operations.applications' | translate}}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr ng-repeat="slice in metrics[dist.field] track by slice.key">
+                            <td>{{slice.label}}</td>
+                            <td>{{slice.count}}</td>
+                        </tr>
+                        <tr ng-if="!metrics[dist.field].length"><td colspan="2" class="cd-muted">-</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <table class="cd-table" ng-if="metrics.daily.length">

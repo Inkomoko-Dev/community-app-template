@@ -11,6 +11,41 @@
 
             <p class="cd-muted">{{'label.creditdecision.exceptions.intro' | translate}}</p>
 
+            <form class="cd-form wide" id="cd-exceptions-filter" ng-submit="load()">
+                <div class="row">
+                    <div class="col-sm-3 form-group">
+                        <label>{{'label.creditdecision.exceptions.filter.search' | translate}}</label>
+                        <input type="text" class="form-control" ng-model="filter.search" placeholder="{{'label.creditdecision.exceptions.filter.searchhint' | translate}}">
+                    </div>
+                    <div class="col-sm-2 form-group">
+                        <label>{{'label.creditdecision.exceptions.col.problem' | translate}}</label>
+                        <select class="form-control" ng-model="filter.kind">
+                            <option value="">{{'label.creditdecision.delegatedauthority.any' | translate}}</option>
+                            <option ng-repeat="k in kinds" value="{{k}}">{{'label.creditdecision.exceptions.kind.' + k | translate}}</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-3 form-group">
+                        <label>{{'label.creditdecision.exceptions.col.reason' | translate}}</label>
+                        <select class="form-control" ng-model="filter.reason">
+                            <option value="">{{'label.creditdecision.delegatedauthority.any' | translate}}</option>
+                            <option ng-repeat="r in reasons" value="{{r}}">{{r}}</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-2 form-group">
+                        <label>{{'label.creditdecision.operations.product' | translate}}</label>
+                        <select class="form-control" ng-model="filter.productId">
+                            <option value="">{{'label.creditdecision.delegatedauthority.any' | translate}}</option>
+                            <option ng-repeat="p in products" value="{{p.id}}">{{p.name}}</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-2 form-group">
+                        <label>&nbsp;</label><br>
+                        <button type="submit" class="btn btn-primary">{{'label.creditdecision.exceptions.filter.apply' | translate}}</button>
+                        <a class="cd-clear" ng-if="filtered()" ng-click="clearFilter()">{{'label.creditdecision.exceptions.filter.clear' | translate}}</a>
+                    </div>
+                </div>
+            </form>
+
             <div class="cd-summary" ng-if="loaded">
                 <span class="cd-muted" ng-if="rows.length">{{'label.creditdecision.exceptions.count' | translate:{n: rows.length} }}</span>
                 <a class="cd-clear" id="cd-exceptions-refresh" ng-click="load()"><i class="fa fa-refresh"></i> {{'label.creditdecision.exceptions.refresh' | translate}}</a>
@@ -43,7 +78,9 @@
                             {{'label.creditdecision.exceptions.pending' | translate:{action: row.pendingOverrideAction, by: row.pendingOverrideBy} }}
                         </span>
                     </td>
-                    <td><span class="cd-mono cd-small">{{row.reasonCode || '-'}}</span></td>
+                    <td>
+                        <span class="cd-sub cd-mono cd-small" ng-repeat="code in (row.reasonCodes && row.reasonCodes.length ? row.reasonCodes : [row.reasonCode || '-'])">{{code}}</span>
+                    </td>
                     <td>{{row.failureCount || '-'}}</td>
                     <td class="cd-muted cd-small cd-ex-last">{{row.lastAttemptOn ? (row.lastAttemptOn | date:'medium') : '-'}}</td>
                     <td class="cd-ex-next">
@@ -90,7 +127,8 @@
 
             <div class="cd-empty" ng-if="loaded && !rows.length && !failed">
                 <i class="fa fa-check-circle"></i>
-                <p>{{'label.creditdecision.exceptions.none' | translate}}</p>
+                <p ng-if="!filtered()">{{'label.creditdecision.exceptions.none' | translate}}</p>
+                <p ng-if="filtered()">{{'label.creditdecision.exceptions.nonematching' | translate}}</p>
             </div>
         </div>
     </div>
