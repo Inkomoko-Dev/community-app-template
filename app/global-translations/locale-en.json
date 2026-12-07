@@ -6649,6 +6649,7 @@
   "label.creditdecision.tasks.help": "Profiles waiting for checker approval. Approve or reject here, or open the profile to review it first.",
   "label.creditdecision.tasks.open": "Open profile",
   "label.creditdecision.tasks.approve": "Approve",
+  "label.creditdecision.banner.returnedtoother": "Returned by {{by}}. Only {{preparer}}, who prepared it, can change it and send it for approval again.",
   "label.creditdecision.tasks.approvelive.title": "Approve going live",
   "label.creditdecision.tasks.approvelive.text": "This profile starts making live decisions for its products.",
   "label.creditdecision.tasks.rejectlive.title": "Turn down the request to go live",

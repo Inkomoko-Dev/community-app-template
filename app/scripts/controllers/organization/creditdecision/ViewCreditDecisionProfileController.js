@@ -77,7 +77,9 @@
                     return v.versionNo === versionNo;
                 }) || scope.profile.versions[0];
                 scope.versionNo = scope.version.versionNo;
-                scope.editable = scope.version.status === 'DRAFT' && scope.hasPermission('CREATE_CREDITDECISION');
+                // A version an approver sent back is changed and sent again by whoever prepared it. The server refuses anyone else.
+                scope.returnedToOther = scope.version.status === 'DRAFT' && !!scope.version.decidedBy && !sameUser(scope.version.preparedBy);
+                scope.editable = scope.version.status === 'DRAFT' && scope.hasPermission('CREATE_CREDITDECISION') && !scope.returnedToOther;
                 scope.edit = {
                     params: angular.copy(scope.version.params),
                     productIds: angular.copy(scope.version.productIds),
