@@ -211,10 +211,9 @@ test('an error response releases the button without the timeout message', functi
     assert.equal(harness.logs.some(function (line) { return line.indexOf('error response') !== -1; }), true);
 });
 
-test('no response within 60 seconds releases the button and ignores a late success', function (t) {
+test('no response within 60 seconds releases the button without asking for a retry', function (t) {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     const harness = createHarness(64705);
-    harness.scope.getCrbReport = function () { harness.getCrbReport = true; };
     harness.scope.clickEvent('crbVerification', 64705);
 
     t.mock.timers.tick(59999);
@@ -225,11 +224,68 @@ test('no response within 60 seconds releases the button and ignores a late succe
     assert.equal(harness.scope.isCrbVerificationInProgress, false);
     assert.equal(harness.scope.crbVerificationTimedOut, true);
     assert.equal(harness.logs.some(function (line) { return line.indexOf('timed out after 60000ms') !== -1; }), true);
+    release(harness);
+});
 
-    harness.pending.rwanda.success({});
-    assert.equal(harness.getCrbReport, undefined);
+test('an answer that arrives after the timeout is still shown on the loan', function (t) {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const harness = createHarness(64708);
+    harness.scope.getCrbReport = function () { harness.getCrbReport = (harness.getCrbReport || 0) + 1; };
+    harness.scope.clickEvent('crbVerification', 64708);
+    t.mock.timers.tick(60000);
+    assert.equal(harness.scope.crbVerificationTimedOut, true);
+
+    harness.pending.rwanda.success({ resourceIdentifier: '4798', changes: { reportId: 4798, reused: false } });
+
+    assert.equal(harness.getCrbReport, 1);
+    assert.equal(harness.scope.crbVerificationTimedOut, false);
+    assert.equal(harness.scope.crbVerificationReused, false);
+    assert.equal(harness.scope.isCrbVerificationInProgress, false);
     assert.equal(harness.location.calls.length, 0);
+    assert.equal(harness.logs.some(function (line) { return line.indexOf('late response shown on the loan') !== -1; }), true);
+});
+
+test('a late Kenya answer refreshes the Metropol report', function (t) {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const harness = createHarness(64709);
+    harness.scope.crbMetropolIdentityVerification = function () { harness.metropolReloaded = true; };
+    harness.scope.clickEvent('crbVerificationKenya', 64709);
+    t.mock.timers.tick(60000);
+
+    harness.pending.kenya.success({ changes: { reportId: 12, reused: false } });
+
+    assert.equal(harness.metropolReloaded, true);
+    assert.equal(harness.scope.crbVerificationTimedOut, false);
+});
+
+test('a late answer does not disturb a newer request that is still running', function (t) {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const harness = createHarness(64710);
+    harness.scope.getCrbReport = function () { harness.getCrbReport = true; };
+    harness.scope.clickEvent('crbVerification', 64710);
+    const firstAttempt = harness.pending.rwanda;
+    t.mock.timers.tick(60000);
+    harness.scope.clickEvent('crbVerification', 64710);
+    assert.equal(harness.posts.rwanda.length, 2);
+
+    firstAttempt.success({ changes: { reportId: 1, reused: false } });
+
+    assert.equal(harness.getCrbReport, undefined);
+    assert.equal(harness.scope.isCrbVerificationInProgress, true);
     assert.equal(harness.logs.some(function (line) { return line.indexOf('late response received ignored') !== -1; }), true);
+    release(harness);
+});
+
+test('a reused report says the bureau was not charged again', function () {
+    const harness = createHarness(64711);
+    harness.scope.getCrbReport = function () {};
+    harness.scope.clickEvent('crbVerification', 64711);
+    harness.pending.rwanda.success({ resourceIdentifier: '4798', changes: { reportId: 4798, reused: true } });
+    assert.equal(harness.scope.crbVerificationReused, true);
+
+    harness.scope.clickEvent('crbVerification', 64711);
+    harness.pending.rwanda.success({ changes: { reportId: 4801, reused: false } });
+    assert.equal(harness.scope.crbVerificationReused, false);
 });
 
 test('returning to the loan while the request is still running keeps the button frozen', function () {
@@ -249,4 +305,11 @@ test('the loan screen wires the freeze to both the Rwanda button and the Kenya m
     const guardedClicks = html.match(/isCrbVerificationFrozen\(button\.name\) \|\| clickEvent/g) || [];
     assert.equal(guardedClicks.length, 2);
     assert.equal(html.indexOf("label.msg.crbVerification.timeout") !== -1, true);
+    assert.equal(html.indexOf("label.msg.crbVerification.reused") !== -1, true);
+});
+
+test('the timeout message no longer asks the user to try again', function () {
+    const en = JSON.parse(fs.readFileSync(path.join(__dirname, '../app/global-translations/locale-en.json'), 'utf8'));
+    assert.equal(/try again/i.test(en['label.msg.crbVerification.timeout']), false);
+    assert.equal(typeof en['label.msg.crbVerification.reused'], 'string');
 });

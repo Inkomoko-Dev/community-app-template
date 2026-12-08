@@ -29,6 +29,9 @@
     <div class="alert alert-warning" ng-if="crbVerificationTimedOut" role="alert">
         {{ 'label.msg.crbVerification.timeout' | translate }}
     </div>
+    <div class="alert alert-info" ng-if="crbVerificationReused" role="alert">
+        {{ 'label.msg.crbVerification.reused' | translate }}
+    </div>
     <ul class="breadcrumb">
         <li ng-show="loandetails.clientName"><a
                 ng-href="#/viewclient/{{loandetails.clientId}}">{{loandetails.clientName}}</a></li>

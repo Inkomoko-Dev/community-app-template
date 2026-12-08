@@ -113,6 +113,7 @@
             scope.crbReportMetrolpolIdentityVerification = null;
             scope.isCrbVerificationInProgress = false;
             scope.crbVerificationTimedOut = false;
+            scope.crbVerificationReused = false;
             var crbLoanKey = String(routeParams.id);
             if (crbVerificationInFlight[crbLoanKey] && (Date.now() - crbVerificationInFlight[crbLoanKey].startedAt) < CRB_VERIFICATION_TIMEOUT_MS) {
                 scope.isCrbVerificationInProgress = true;
@@ -159,6 +160,24 @@
                 delete crbVerificationTimeoutNotice[crbLoanKey];
             });
 
+            scope.$on('crbVerificationLateResult', function (event, data) {
+                if (!data || String(data.loanId) !== crbLoanKey) {
+                    return;
+                }
+                scope.crbVerificationTimedOut = false;
+                scope.crbVerificationReused = data.reused;
+                delete crbVerificationTimeoutNotice[crbLoanKey];
+                if (data.bureau === 'rwanda') {
+                    scope.getCrbReport();
+                } else {
+                    scope.crbMetropolIdentityVerification();
+                }
+            });
+
+            function isReusedReport(data) {
+                return !!(data && data.changes && data.changes.reused === true);
+            }
+
             scope.$on('crbVerificationFinished', function (event, data) {
                 if (!data || String(data.loanId) !== crbLoanKey) {
                     return;
@@ -197,9 +216,13 @@
                 logCrbVerification(accountId, bureau, 'request started');
                 armCrbVerificationTimeout(loanKey, token);
                 var resource = bureau === 'rwanda' ? resourceFactory.verifyLoanOnTransUnionRwanda : resourceFactory.verifyLoanOnMetropolKenya;
-                resource.post({ loanId: accountId }, function () {
+                resource.post({ loanId: accountId }, function (data) {
                     if (finishCrbVerification(loanKey, token, bureau, 'response received')) {
+                        scope.crbVerificationReused = isReusedReport(data);
                         onSuccess();
+                    } else if (!crbVerificationInFlight[loanKey]) {
+                        logCrbVerification(loanKey, bureau, 'late response shown on the loan');
+                        $rootScope.$broadcast('crbVerificationLateResult', { loanId: loanKey, bureau: bureau, reused: isReusedReport(data) });
                     }
                 }, function () {
                     finishCrbVerification(loanKey, token, bureau, 'error response');
@@ -885,12 +908,14 @@
                         break;
                       case "verifyLoanCreditInfoEnhancedOnMetropolKenya":
                               resourceFactory.verifyLoanCreditInfoEnhancedOnMetropolKenya.post({loanId: accountId},function (data) {
+                                   scope.crbVerificationReused = isReusedReport(data);
                                    scope.crbMetropolIdentityVerification();
                                    location.path('/viewloanaccount/' + accountId);
                                });
                               break;
                        case "verifyLoanReportJsonOnMetropolKenya":
                              resourceFactory.verifyLoanReportJsonOnMetropolKenya.post({loanId: accountId},function (data) {
+                                 scope.crbVerificationReused = isReusedReport(data);
                                  scope.crbMetropolIdentityVerification();
                                  location.path('/viewloanaccount/' + accountId);
                               });
