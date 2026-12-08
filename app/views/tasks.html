@@ -1506,6 +1506,45 @@
                                  select="getPendingCreditDecisionProfiles()">
                             <div>
                                 <p class="help-block">{{'label.creditdecision.tasks.help' | translate}}</p>
+                                <script type="text/ng-template" id="cdTaskApprove.html">
+                                    <div class="modal-header"><h3 class="modal-title">
+                                        <span ng-if="data.type === 'version'">{{'label.creditdecision.approve.title' | translate:{no: data.versionNo} }}</span>
+                                        <span ng-if="data.type === 'live'">{{'label.creditdecision.tasks.approvelive.title' | translate}}</span>
+                                    </h3></div>
+                                    <div class="modal-body">
+                                        <p><strong>{{data.name}}</strong></p>
+                                        <p ng-if="data.type === 'version'">{{'label.creditdecision.approve.text' | translate}}</p>
+                                        <p ng-if="data.type === 'live'">{{'label.creditdecision.tasks.approvelive.text' | translate}}</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button class="btn btn-default" ng-click="cancel()">{{'label.button.cancel' | translate}}</button>
+                                        <button class="btn btn-primary" ng-click="ok()"><i class="fa fa-check"></i> {{'label.creditdecision.tasks.approve' | translate}}</button>
+                                    </div>
+                                </script>
+                                <script type="text/ng-template" id="cdTaskReject.html">
+                                    <div class="modal-header"><h3 class="modal-title">
+                                        <span ng-if="data.type === 'version'">{{'label.creditdecision.reject.title' | translate:{no: data.versionNo} }}</span>
+                                        <span ng-if="data.type === 'live'">{{'label.creditdecision.tasks.rejectlive.title' | translate}}</span>
+                                    </h3></div>
+                                    <div class="modal-body">
+                                        <p><strong>{{data.name}}</strong></p>
+                                        <div class="form-group" ng-if="data.type === 'version'" ng-class="{'has-error': attempted && !form.reason.trim()}">
+                                            <label>{{'label.creditdecision.reject.reason' | translate}}</label>
+                                            <textarea class="form-control" rows="3" ng-model="form.reason"></textarea>
+                                            <span class="help-block" ng-if="attempted && !form.reason.trim()">{{'label.creditdecision.reject.reason.required' | translate}}</span>
+                                        </div>
+                                        <p ng-if="data.type === 'live'">{{'label.creditdecision.tasks.rejectlive.text' | translate}}</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button class="btn btn-default" ng-click="cancel()">{{'label.button.cancel' | translate}}</button>
+                                        <button class="btn btn-danger" ng-click="ok()">{{'label.creditdecision.button.reject' | translate}}</button>
+                                    </div>
+                                </script>
+                                <div class="form-group">
+                                    <input type="text" ng-model="creditDecisionFilter.text"
+                                           class="input-sm form-control"
+                                           placeholder="{{'label.input.filterbyname' | translate}}">
+                                </div>
                                 <table class="table condensed-table">
                                     <thead>
                                     <tr class="graybg">
@@ -1517,7 +1556,7 @@
                                     </tr>
                                     </thead>
                                     <tbody>
-                                    <tr class="pointer-main" ng-repeat="profile in pendingCreditDecisionProfiles"
+                                    <tr class="pointer-main" ng-repeat="profile in pendingCreditDecisionProfiles | filter:matchesCreditDecisionFilter"
                                         ng-click="openCreditDecisionProfile(profile)">
                                         <td class="pointer">{{profile.name}}</td>
                                         <td class="pointer">
@@ -1526,18 +1565,29 @@
                                         </td>
                                         <td class="pointer">{{profile.submittedBy}}</td>
                                         <td class="pointer">
-                                            <span ng-if="profile.versionNo">{{'label.creditdecision.status.PENDING' | translate}}</span>
-                                            <span ng-if="!profile.versionNo && profile.pendingMode">{{'label.creditdecision.tasks.liverequest' | translate}}</span>
+                                            <span ng-if="profile.type === 'version'">{{'label.creditdecision.status.PENDING' | translate}}</span>
+                                            <span ng-if="profile.type === 'live'">{{'label.creditdecision.tasks.liverequest' | translate}}</span>
                                         </td>
-                                        <td>
-                                            <a class="btn btn-primary btn-sm"
-                                               href="#/creditdecision/profile/{{profile.id}}"
-                                               ng-click="$event.stopPropagation()">
+                                        <td class="text-nowrap" ng-click="$event.stopPropagation()">
+                                            <button type="button" class="btn btn-primary btn-sm"
+                                                    ng-if="canApproveCreditDecisionTask(profile)"
+                                                    ng-disabled="profile.busy"
+                                                    ng-click="approveCreditDecisionTask(profile)">
+                                                <i class="fa fa-check"></i> {{'label.creditdecision.tasks.approve' | translate}}
+                                            </button>
+                                            <button type="button" class="btn btn-danger btn-sm"
+                                                    ng-if="canRejectCreditDecisionTask(profile)"
+                                                    ng-disabled="profile.busy"
+                                                    ng-click="rejectCreditDecisionTask(profile)">
+                                                {{'label.creditdecision.button.reject' | translate}}
+                                            </button>
+                                            <a class="btn btn-default btn-sm"
+                                               href="#/creditdecision/profile/{{profile.id}}">
                                                 {{'label.creditdecision.tasks.open' | translate}}
                                             </a>
                                         </td>
                                     </tr>
-                                    <tr ng-if="pendingCreditDecisionProfiles.length === 0">
+                                    <tr ng-if="(pendingCreditDecisionProfiles | filter:matchesCreditDecisionFilter).length === 0">
                                         <td colspan="5">{{'label.message.nodataavailable' | translate}}</td>
                                     </tr>
                                     </tbody>

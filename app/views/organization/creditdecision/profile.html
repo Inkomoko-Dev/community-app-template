@@ -52,7 +52,10 @@
                 </span>
             </div>
             <div class="cd-note" ng-if="version.status == 'RETIRED'"><span>{{'label.creditdecision.banner.retired' | translate}}</span></div>
-            <div class="cd-note warn" ng-if="editable && version.reason && version.reason.indexOf('Returned:') == 0"><span>{{version.reason}}</span></div>
+            <div class="cd-note warn" ng-if="returnedToOther">
+                <span>{{'label.creditdecision.banner.returnedtoother' | translate:{by: version.decidedBy, preparer: version.preparedBy} }}</span>
+            </div>
+            <div class="cd-note warn" ng-if="(editable || returnedToOther) && version.reason && version.reason.indexOf('Returned:') == 0"><span>{{version.reason}}</span></div>
 
             <div class="cd-bar" style="margin-top: 18px;">
                 <ul class="nav nav-tabs">
