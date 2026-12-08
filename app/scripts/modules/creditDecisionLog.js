@@ -213,7 +213,7 @@
     /** Reason tags the exception queue can be narrowed by (the backend accepts any tag; these are the common ones). */
     var EXCEPTION_REASONS = ['ENGINE_TIMEOUT', 'ENGINE_UNAVAILABLE', 'PAYLOAD_VALIDATION', 'MISSING_KYC', 'BUREAU_MISSING', 'POLICY_HOLD',
         'SEND_STUCK', 'KILL_SWITCH', 'ENGINE_OUTCOME_CONFLICT', 'REVALIDATION_ARREARS', 'REVALIDATION_CONCURRENT_LOANS',
-        'REVALIDATION_STATUS_CHANGED'];
+        'REVALIDATION_STATUS_CHANGED', 'ENTITY_MISMATCH', 'CONFIG_HTTPS'];
 
     /** Query string parameters for the exception queue; blank filters are left out. */
     function exceptionQuery(filter) {
@@ -235,6 +235,9 @@
         }
         if (r.kind === 'STUCK') {
             return {key: 'label.creditdecision.exceptions.next.stuck', at: null};
+        }
+        if (r.kind === 'SENT') {
+            return {key: 'label.creditdecision.exceptions.next.sent', at: null};
         }
         if (r.nextRetryOn) {
             return {key: 'label.creditdecision.exceptions.next.scheduled', at: r.nextRetryOn};
