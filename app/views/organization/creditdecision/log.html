@@ -179,6 +179,7 @@
                         <td class="cd-muted cd-small">
                             <div ng-if="row.decisionTimestamp">{{row.decisionTimestamp}}</div>
                             <div>{{row.createdOn | date:'medium'}}</div>
+                            <div ng-if="row.actorName">{{'label.creditdecision.log.actor' | translate}}: {{row.actorName}}</div>
                         </td>
                     </tr>
                     </tbody>
@@ -272,6 +273,9 @@
                 <tr>
                     <th>Decision Timestamp</th><td>{{row.decisionTimestamp || '-'}}</td>
                     <th>CBS Received At</th><td>{{row.createdOn | date:'medium'}}</td>
+                </tr>
+                <tr>
+                    <th>{{'label.creditdecision.log.actor' | translate}}</th><td colspan="3">{{row.actorName || '-'}}<span ng-if="row.actorId"> (#{{row.actorId}})</span></td>
                 </tr>
                 <tr>
                     <th>Score / Risk Tier</th>

@@ -257,3 +257,27 @@ test('a failed send says whether it will be retried, whether the team was told, 
         {key: 'label.creditdecision.loan.retry.alerted', n: 5, at: '2026-11-09T14:00:00'});
     assert.deepEqual(loan.retry(status({requestStatus: 'FAILED'})), {key: 'label.creditdecision.loan.retry.manual', n: 1, at: null});
 });
+
+test('an engine NO_GO reads as Ineligible, like NO-GO does', function () {
+    assert.equal(loan.decisionKey('NO_GO'), 'label.creditdecision.decision.INELIGIBLE');
+    assert.equal(loan.decisionKey('NO-GO'), 'label.creditdecision.decision.INELIGIBLE');
+    assert.equal(loan.labelClass('NO_GO'), 'label-danger');
+});
+
+test('the headline is the engine recommendation, and the routed decision is shown only when it differs', function () {
+    var routed = status({requestStatus: 'DECIDED', engineDecision: 'AUTO_APPROVE', decision: 'IC_REVIEW_REQUIRED'});
+    assert.equal(loan.engineDecisionOf(routed), 'AUTO_APPROVE');
+    assert.equal(loan.routedDiffers(routed), true);
+    var same = status({requestStatus: 'DECIDED', engineDecision: 'INELIGIBLE', decision: 'INELIGIBLE'});
+    assert.equal(loan.routedDiffers(same), false);
+    // payloads from before the engine outcome was returned fall back to the routed decision
+    var legacy = status({requestStatus: 'DECIDED', decision: 'AUTO_APPROVE'});
+    assert.equal(loan.engineDecisionOf(legacy), 'AUTO_APPROVE');
+    assert.equal(loan.routedDiffers(legacy), false);
+});
+
+test('a send that is waiting for the engine says so, rather than showing nothing', function () {
+    var waiting = status({required: true, requestStatus: 'SENT', attemptState: 'SENT'});
+    assert.equal(loan.attemptState(waiting), 'SENT');
+    assert.equal(loan.attemptNoticeKey(waiting), 'label.creditdecision.tab.notice.sent');
+});
