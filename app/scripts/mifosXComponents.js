@@ -222,6 +222,7 @@ define(['Q', 'underscore', 'mifosX'], function (Q) {
             'reports/DisbursementReportController',
             'reports/RunDisbursementReportController',
             'reports/CRBLoggerHubController',
+            'reports/RepeatLoanPipelineController',
             'savings/CreateSavingAccountController',
             'savings/ViewSavingDetailsController',
             'savings/ViewSavingDepositAccrualTransactionController',
