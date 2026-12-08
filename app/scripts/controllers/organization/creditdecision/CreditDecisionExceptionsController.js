@@ -14,7 +14,7 @@
             scope.failed = false;
 
             scope.filter = {search: '', kind: '', reason: '', productId: ''};
-            scope.kinds = ['FAILED', 'HELD', 'STUCK'];
+            scope.kinds = ['FAILED', 'HELD', 'STUCK', 'SENT'];
             scope.reasons = Log.EXCEPTION_REASONS;
             scope.products = [];
             resourceFactory.loanProductResource.getAllLoanProducts(function (products) {
