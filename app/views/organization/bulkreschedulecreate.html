@@ -38,10 +38,12 @@
                 <div class="col-sm-6">
                     <div class="form-group">
                         <label>{{'label.bulkreschedule.office' | translate}} <span class="required">*</span></label>
-                        <select chosen="officeOptions" class="form-control" ng-model="formData.filters.officeId"
-                                ng-options="office.id as office.displayName for office in officeOptions" ng-change="selectOffice()">
-                            <option value="">{{'label.bulkreschedule.selectoffice' | translate}}</option>
-                        </select>
+                        <div ng-if="!state.loadingTemplate && !state.resolvingExclusions">
+                            <select chosen="officeOptions" class="form-control" ng-model="formData.filters.officeId"
+                                    ng-options="office.id as office.name for office in officeOptions" ng-change="selectOffice()" required>
+                                <option value="">{{'label.bulkreschedule.selectoffice' | translate}}</option>
+                            </select>
+                        </div>
                         <span class="error" ng-if="validation.officeId">{{'label.bulkreschedule.office.required' | translate}}</span>
                     </div>
                     <div class="form-group">
@@ -120,9 +122,9 @@
                 <label>{{'label.bulkreschedule.loanstoexclude' | translate}}</label>
                 <textarea class="form-control" rows="2" ng-model="loanSearch.term"
                           placeholder="{{'label.bulkreschedule.loansearch.placeholder' | translate}}"
-                          ng-keydown="onExcludeKeydown($event)"></textarea>
+                          ng-keydown="onExcludeKeydown($event)" ng-disabled="!hasSelectedOffice()"></textarea>
                 <p class="help-block">{{'label.bulkreschedule.loanstoexclude.help' | translate}}</p>
-                <button type="button" class="btn btn-default" ng-click="addExcludedLoansFromText()" ng-disabled="state.resolvingExclusions">
+                <button type="button" class="btn btn-default" ng-click="addExcludedLoansFromText()" ng-disabled="!hasSelectedOffice() || state.loadingTemplate || state.resolvingExclusions">
                     <i class="fa" ng-class="state.resolvingExclusions ? 'fa-spinner fa-spin' : 'fa-plus'"></i>
                     {{'label.bulkreschedule.loanstoexclude.add' | translate}}
                 </button>
@@ -185,13 +187,17 @@
                     </div>
                 </div>
                 <div class="col-sm-6">
-                    <div class="form-group">
-                        <label>{{'label.bulkreschedule.newrate' | translate}}</label>
+                    <div class="form-group" ng-form="rateForm" ng-class="{'has-error': validation.newInterestRate || rateForm.$invalid}">
+                        <label for="bulkRescheduleNewInterestRate">{{'label.bulkreschedule.newrate' | translate}}</label>
                         <div class="input-group">
-                            <input type="number" step="0.01" class="form-control" ng-model="formData.newInterestRate" placeholder="{{'label.bulkreschedule.example10' | translate}}">
+                            <input id="bulkRescheduleNewInterestRate" name="newInterestRate" type="number" step="any" class="form-control"
+                                   ng-model="formData.newInterestRate" ng-attr-min="{{newInterestRateBounds.min}}"
+                                   ng-attr-max="{{newInterestRateBounds.max}}" placeholder="{{'label.bulkreschedule.example10' | translate}}">
                             <span class="input-group-addon">%</span>
                         </div>
-                        <span class="error" ng-if="validation.newInterestRate">{{'label.bulkreschedule.newrate.required' | translate}}</span>
+                        <span class="error" ng-if="validation.newInterestRate || rateForm.$invalid">
+                            {{'label.bulkreschedule.newrate.range' | translate:newInterestRateBounds}}
+                        </span>
                     </div>
                     <div class="form-group">
                         <label>{{'label.input.repaymentfrequency' | translate}}</label>
@@ -257,7 +263,8 @@
         </div>
         <div class="panel-footer clearfix">
             <button class="btn btn-default" ng-click="cancel()"><i class="fa fa-angle-left"></i> {{'label.bulkreschedule.cancel' | translate}}</button>
-            <button class="btn btn-primary pull-right" ng-click="runPreview()" ng-disabled="state.loadingPreview">
+            <button class="btn btn-primary pull-right" ng-click="runPreview()"
+                    ng-disabled="state.loadingTemplate || state.loadingPreview || state.resolvingExclusions">
                 <span ng-if="!state.loadingPreview">{{'label.bulkreschedule.continuepreview' | translate}} <i class="fa fa-angle-right"></i></span>
                 <span ng-if="state.loadingPreview"><i class="fa fa-spinner fa-spin"></i> {{'label.bulkreschedule.generatingpreview' | translate}}</span>
             </button>
@@ -308,8 +315,8 @@
                     <tr ng-repeat="loan in previewData.loanResults track by $index">
                         <td>{{loan.loanAccountNumber}}</td><td>{{loan.clientName}}</td><td>{{loan.officeName}}</td><td>{{loan.loanProductName}}</td>
                         <td>{{loan.loanOfficerName}}</td><td>{{loan.loanStatus}}</td><td>{{loan.resultStatus}}</td><td>{{loan.currentInterestRate}}</td><td>{{loan.newInterestRate}}</td>
-                        <td>{{loan.interestRateMethod}}</td><td>{{loan.totalOutstanding}}</td><td>{{loan.newTotalOutstanding}}</td>
-                        <td>{{loan.currentTerm}}</td><td>{{loan.newTerm}}</td><td>{{loan.nextScheduledInstallment}}</td>
+                        <td>{{loan.interestRateMethod}}</td><td>{{loan.totalOutstanding}}</td><td>{{loan.newTotalOutstanding == null ? '—' : loan.newTotalOutstanding}}</td>
+                        <td>{{loan.currentTerm}}</td><td>{{loan.newTerm}}</td><td>{{(loan.nextScheduledInstallment | DateFormat:df) || '—'}}</td>
                         <td>{{loan.rescheduleReason}}</td><td>{{loan.resultReason || loan.excludeReason}}</td>
                     </tr>
                     </tbody>

@@ -29,12 +29,6 @@
                     (response.data.defaultUserMessage || response.data.message) ||
                     response.statusText || $translate.instant('label.bulkreschedule.error.generic');
             };
-            var normalizeDateTime = function (value) {
-                if (angular.isArray(value) && value.length >= 3) {
-                    return new Date(value[0], value[1] - 1, value[2], value[3] || 0, value[4] || 0, value[5] || 0);
-                }
-                return value;
-            };
             var normalizeMetrics = function (data) {
                 var s = data && (data.summary || data.metrics || data.resultSummary || data) || {};
                 var count = function () {
@@ -72,10 +66,10 @@
                     loanStatus: row.loanStatus,
                     resultStatus: row.status,
                     currentInterestRate: row.currentInterestRate || row.originalInterestRate || row.currentRate,
-                    newInterestRate: row.newInterestRate || row.targetRate,
+                    newInterestRate: row.newInterestRate != null ? row.newInterestRate : row.targetRate,
                     interestRateMethod: row.interestRateMethod || row.interestRateType,
                     totalOutstanding: row.totalOutstanding || row.outstanding,
-                    newTotalOutstanding: row.newTotalOutstanding || row.proposedOutstanding,
+                    newTotalOutstanding: row.newTotalOutstanding !== undefined ? row.newTotalOutstanding : row.proposedOutstanding,
                     currentTerm: row.currentTerm || row.remaining,
                     newTerm: row.newTerm || row.proposedTerm,
                     nextScheduledInstallment: row.nextScheduledInstallment || row.monthlyInstallment,
@@ -95,18 +89,18 @@
                     requestedBy: data.requestedBy || data.createdBy || data.createdByUsername ||
                         (data.user && data.user.username),
                     createdById: data.createdById || (data.user && data.user.id),
-                    requestedOn: normalizeDateTime(data.requestedOn || data.createdAt || data.submittedOnDate),
+                    requestedOn: data.requestedOn || data.createdAt || data.submittedOnDate,
                     approvedBy: data.approvedBy || data.approverName || data.approverUsername ||
                         (data.approver && (data.approver.username || data.approver.displayName)),
                     approverId: data.approverId || (data.approver && data.approver.id),
-                    approvedAt: normalizeDateTime(data.approvedAt),
+                    approvedAt: data.approvedAt,
                     approvalNote: rejected ? null : data.approvalNote,
                     submissionNote: data.submissionNote,
                     totalProcessed: Number(data.totalProcessed || 0),
                     totalRemaining: Number(data.totalRemaining || 0),
-                    executionStartedAt: normalizeDateTime(data.executionStartedAt),
-                    executionCompletedAt: normalizeDateTime(data.executionCompletedAt),
-                    recoveryAvailableAt: normalizeDateTime(data.recoveryAvailableAt),
+                    executionStartedAt: data.executionStartedAt,
+                    executionCompletedAt: data.executionCompletedAt,
+                    recoveryAvailableAt: data.recoveryAvailableAt,
                     recoveryAvailable: data.recoveryAvailable === true,
                     rollbackAvailable: data.rollbackAvailable === true,
                     rejectionReason: data.rejectReason || data.rejectionReason || (rejected ? data.approvalNote : null),
@@ -142,8 +136,7 @@
                 return status === 'APPROVED' || status === 'EXECUTING' || status === 'ROLLING_BACK' || status === 'PREVIEWING';
             };
             scope.canRollbackExecution = function () {
-                return scope.canApprove && scope.request && scope.request.rollbackAvailable === true
-                    && Number(scope.request.metrics.succeeded) > 0;
+                return scope.canApprove && scope.request && scope.request.rollbackAvailable && scope.request.metrics.succeeded > 0;
             };
             scope.canRecoverExecution = function () {
                 return scope.canOfferRecovery() && scope.request.recoveryAvailable;
@@ -194,10 +187,7 @@
                     scope.request = normalizeExecution(execution);
                     scope.request.loanResults = existingRows;
                     resourceFactory.bulkLoanRescheduleExecutionResource.audit({ executionId: scope.executionId }, function (items) {
-                        scope.auditHistory = (items || []).map(function (audit) {
-                            audit.timestamp = normalizeDateTime(audit.timestamp);
-                            return audit;
-                        });
+                        scope.auditHistory = items || [];
                         scope.canViewAudit = true;
                     }, function () {
                         scope.auditHistory = [];
@@ -362,7 +352,10 @@
                     { rollbackReason: scope.decision.reason.trim() },
                     function () {
                         scope.state.rollingBack = false;
-                        if (scope.request) { scope.request.status = 'ROLLING_BACK'; }
+                        if (scope.request) {
+                            scope.request.status = 'ROLLING_BACK';
+                            scope.request.rollbackAvailable = false;
+                        }
                         loadPreview(true);
                     },
                     function (response) {

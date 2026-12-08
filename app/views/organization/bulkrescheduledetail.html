@@ -38,7 +38,7 @@
             {{(state.recovering ? 'label.bulkreschedule.recovering' : 'label.bulkreschedule.recover') | translate}}
         </button>
         <small class="pull-right m-r-1" ng-if="canOfferRecovery() && !canRecoverExecution() && request.recoveryAvailableAt">
-            {{'label.bulkreschedule.recover.availableat' | translate:{date: (request.recoveryAvailableAt | date:'dd MMM yyyy, h:mm a')} }}
+            {{'label.bulkreschedule.recover.availableat' | translate:{date: (request.recoveryAvailableAt | DateFormat:dft)} }}
         </small>
     </div>
     <div class="alert alert-warning" ng-if="request && canRecoverExecution() && !isExecutionActive()">
@@ -56,11 +56,11 @@
             <div class="row">
                 <div class="col-sm-3"><strong>{{'label.bulkreschedule.status' | translate}}</strong><br><span class="label" ng-class="statusClass(request.approvalStatus)">{{statusLabel(request.approvalStatus)}}</span></div>
                 <div class="col-sm-3"><strong>{{'label.bulkreschedule.requestedby' | translate}}</strong><br>{{request.requestedBy || '—'}}</div>
-                <div class="col-sm-3"><strong>{{'label.bulkreschedule.requestedon' | translate}}</strong><br>{{request.requestedOn | date:'dd MMM yyyy, h:mm a'}}</div>
+                <div class="col-sm-3"><strong>{{'label.bulkreschedule.requestedon' | translate}}</strong><br>{{request.requestedOn | DateFormat:dft}}</div>
                 <div class="col-sm-3"><strong>{{'label.bulkreschedule.approvedby' | translate}}</strong><br>{{request.approvedBy || '—'}}</div>
             </div>
             <div class="row m-t-1" ng-if="request.approvedAt">
-                <div class="col-sm-3"><strong>{{'label.bulkreschedule.decisiondate' | translate}}</strong><br>{{request.approvedAt | date:'dd MMM yyyy, h:mm a'}}</div>
+                <div class="col-sm-3"><strong>{{'label.bulkreschedule.decisiondate' | translate}}</strong><br>{{request.approvedAt | DateFormat:dft}}</div>
             </div>
             <div class="row m-t-1" ng-if="request.approvalNote || request.rejectionReason">
                 <div class="col-sm-6" ng-if="request.approvalNote"><strong>{{'label.bulkreschedule.approvalnote' | translate}}</strong><br>{{request.approvalNote}}</div>
@@ -109,8 +109,8 @@
                 <tr ng-repeat="loan in request.loanResults track by $index">
                     <td>{{loan.loanAccountNumber}}</td><td>{{loan.clientName}}</td><td>{{loan.officeName}}</td><td>{{loan.loanProductName}}</td>
                     <td>{{loan.loanOfficerName}}</td><td>{{loan.loanStatus}}</td><td>{{loan.resultStatus}}</td><td>{{loan.currentInterestRate}}</td><td>{{loan.newInterestRate}}</td>
-                    <td>{{loan.interestRateMethod}}</td><td>{{loan.totalOutstanding}}</td><td>{{loan.newTotalOutstanding}}</td>
-                    <td>{{loan.currentTerm}}</td><td>{{loan.newTerm}}</td><td>{{loan.nextScheduledInstallment}}</td>
+                    <td>{{loan.interestRateMethod}}</td><td>{{loan.totalOutstanding}}</td><td>{{loan.newTotalOutstanding == null ? '—' : loan.newTotalOutstanding}}</td>
+                    <td>{{loan.currentTerm}}</td><td>{{loan.newTerm}}</td><td>{{(loan.nextScheduledInstallment | DateFormat:df) || '—'}}</td>
                     <td>{{loan.rescheduleReason}}</td><td>{{loan.resultReason || loan.excludeReason}}</td>
                 </tr>
                 </tbody>
@@ -200,7 +200,7 @@
                 <thead><tr><th>{{'label.bulkreschedule.date' | translate}}</th><th>{{'label.bulkreschedule.action' | translate}}</th><th>{{'label.bulkreschedule.actor' | translate}}</th><th>{{'label.bulkreschedule.auditdetails' | translate}}</th></tr></thead>
                 <tbody>
                     <tr ng-repeat="audit in auditHistory track by audit.id">
-                        <td>{{audit.timestamp | date:'dd MMM yyyy, h:mm a'}}</td>
+                        <td>{{audit.timestamp | DateFormat:dft}}</td>
                         <td>{{actionLabel(audit.action)}}</td>
                         <td>{{audit.actorUsername || audit.actorId}}</td>
                         <td>{{audit.details || '—'}}</td>
