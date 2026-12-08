@@ -50,43 +50,22 @@
                     if (parentId && officeMap[parentId]) { officeMap[parentId].children.push(node); }
                     else { roots.push(node); }
                 });
-                var walk = function (node, path) {
-                    var nextPath = path ? path + ' / ' + node.name : node.name;
-                    // Office hierarchy is enforced by the backend; the selector should show
-                    // each office as a simple option rather than as a breadcrumb path.
-                    node.displayName = node.name;
-                    flattened.push(node);
-                    angular.forEach(node.children, function (child) { walk(child, nextPath); });
+                var walk = function (node) {
+                    if (node.headOffice !== true && node.isHeadOffice !== true) {
+                        flattened.push(node);
+                    }
+                    angular.forEach(node.children, walk);
                 };
-                angular.forEach(roots, function (root) { walk(root, ''); });
+                angular.forEach(roots, walk);
                 return flattened;
             };
-            var normalizeMetrics = function (data) {
-                var s = data && (data.summary || data.metrics || data.resultSummary || data) || {};
-                var count = function () {
-                    for (var i = 0; i < arguments.length; i += 1) {
-                        if (angular.isArray(arguments[i])) { return arguments[i].length; }
-                        if (arguments[i] !== undefined && arguments[i] !== null && arguments[i] !== '') {
-                            var parsed = Number(arguments[i]);
-                            if (!isNaN(parsed)) { return parsed; }
-                        }
-                    }
-                    return 0;
-                };
-                var found = count(s.found, s.foundCount, s.totalFound, s.totalLoansFound);
-                var excluded = count(s.excluded, s.excludedCount, s.totalExcluded);
-                var skipped = count(s.skipped, s.skippedCount, s.totalSkipped);
-                var failed = count(s.failed, s.failedCount, s.failureCount, s.totalFailed);
-                var affected = count(s.toProcess, s.toProcessCount, s.processed, s.totalToProcess, s.totalSucceeded);
-                if (!affected) {
-                    affected = Math.max(0, found - excluded - failed - skipped);
-                }
+            var normalizePreviewTotals = function (page) {
                 return {
-                    found: found,
-                    affected: affected,
-                    excluded: excluded,
-                    skipped: skipped,
-                    failed: failed
+                    found: Number(page.totalElements || 0),
+                    affected: Number(page.totalMatched || 0),
+                    excluded: Number(page.totalExcluded || 0),
+                    skipped: Number(page.totalSkipped || 0),
+                    failed: Number(page.totalFailed || 0)
                 };
             };
             var normalizeLoanRow = function (row) {
@@ -102,12 +81,11 @@
                     loanOfficerName: row.loanOfficerName || row.loanOfficer,
                     loanStatus: row.loanStatus,
                     resultStatus: row.status,
-                    resultStatus: row.status,
                     currentInterestRate: row.currentInterestRate || row.originalInterestRate || row.oldInterestRate || row.currentRate,
-                    newInterestRate: row.newInterestRate || row.updatedInterestRate || row.targetRate,
+                    newInterestRate: row.newInterestRate != null ? row.newInterestRate : row.updatedInterestRate || row.targetRate,
                     interestRateMethod: row.interestRateMethod || row.interestRateType,
                     totalOutstanding: row.totalOutstanding || row.outstanding || row.outstandingBalance,
-                    newTotalOutstanding: row.newTotalOutstanding || row.proposedOutstanding,
+                    newTotalOutstanding: row.newTotalOutstanding !== undefined ? row.newTotalOutstanding : row.proposedOutstanding,
                     currentTerm: row.currentTerm || row.remaining,
                     newTerm: row.newTerm || row.proposedTerm,
                     nextScheduledInstallment: row.nextScheduledInstallment || row.monthlyInstallment,
@@ -123,7 +101,7 @@
                 return {
                     id: source.executionId || source.id || source.resourceId,
                     status: source.status || source.executionStatus || source.state || 'PREVIEW',
-                    metrics: normalizeMetrics(source),
+                    metrics: normalizePreviewTotals(source),
                     loanResults: rows.map(normalizeLoanRow),
                     raw: source
                 };
@@ -141,7 +119,7 @@
             scope.executionId = null;
             scope.previewData = null;
             scope.permissions = {};
-            scope.validationRules = {};
+            scope.newInterestRateBounds = { min: 0, max: 100 };
             scope.errorStatus = '';
             scope.errorDetails = [];
             scope.previewQuery = previewHelper.newQuery(defaultLimit);
@@ -209,6 +187,11 @@
             var optionValues = function (options) {
                 return (options || []).map(function (option) { return option.value; });
             };
+            scope.hasSelectedOffice = function () {
+                return _.some(scope.officeOptions, function (office) {
+                    return idsMatch(office.id, scope.formData.filters.officeId);
+                });
+            };
             var allowedOfficeIds = function () {
                 var officeIds = [Number(scope.formData.filters.officeId)];
                 var addChildren = function (parentId) {
@@ -230,7 +213,11 @@
                     var filterOptions = data.filterOptions || {};
                     var details = data.rescheduleDetailOptions || {};
                     scope.permissions = data.userPermissions || {};
-                    scope.validationRules = data.validationRules || {};
+                    var rules = data.validationRules || {};
+                    scope.newInterestRateBounds = {
+                        min: rules.newInterestRateMinValue == null ? 0 : Number(rules.newInterestRateMinValue),
+                        max: rules.newInterestRateMaxValue == null ? 100 : Number(rules.newInterestRateMaxValue)
+                    };
                     scope.officeOptions = flattenOffices(filterOptions.offices || []);
                     scope.loanStatusOptions = normalizeOptionList(filterOptions.loanStatuses || data.loanStatuses || []);
                     scope.interestMethodOptions = (filterOptions.interestMethods || []).map(function (option) {
@@ -256,8 +243,8 @@
                     scope.overdueChargeHandlingOptions = details.overdueChargeHandlingOptions || [];
                     scope.availableCarryForwardCharges = details.availableCarryForwardCharges || [];
                     scope.installmentStrategyOptions = normalizeStrategyOptionList(details.rescheduleFromDateStrategies || scope.installmentStrategyOptions);
-                    if (!scope.formData.filters.officeId && scope.officeOptions.length) {
-                        scope.formData.filters.officeId = scope.officeOptions[0].id;
+                    if (!scope.hasSelectedOffice()) {
+                        scope.formData.filters.officeId = null;
                     }
                     scope.state.loadingTemplate = false;
                 }, function (response) {
@@ -271,7 +258,7 @@
                 scope.formData.filters.excludedLoans = [];
                 scope.loanSearch.term = '';
                 scope.excludeLookupError = '';
-                loadTemplate(scope.formData.filters.officeId);
+                loadTemplate(scope.hasSelectedOffice() ? scope.formData.filters.officeId : null);
             };
             scope.addLoanProducts = function () {
                 moveSelectedOptions(scope.availableLoanProducts, scope.selectedLoanProducts, scope.availableProducts);
@@ -324,6 +311,7 @@
                 }
             };
             scope.addExcludedLoansFromText = function () {
+                if (!scope.hasSelectedOffice() || scope.state.loadingTemplate || scope.state.resolvingExclusions) { return; }
                 var tokens = String(scope.loanSearch.term || '').split(',').map(function (token) {
                     return token.trim();
                 }).filter(Boolean);
@@ -361,8 +349,8 @@
             scope.removeExcludedLoan = function (index) { scope.formData.filters.excludedLoans.splice(index, 1); };
 
             var buildPayload = function () {
-                var filters = {}, details = angular.copy(scope.formData.reschedulingDetails);
-                if (scope.formData.filters.officeId) { filters.officeId = normalizeNumber(scope.formData.filters.officeId); }
+                var filters = { officeId: normalizeNumber(scope.formData.filters.officeId) };
+                var details = angular.copy(scope.formData.reschedulingDetails);
                 filters.loanStatus = scope.formData.filters.loanStatus;
                 filters.interestMethod = scope.formData.filters.interestMethod;
                 filters.rescheduleFromDateStrategy = scope.formData.filters.rescheduleFromDateStrategy;
@@ -397,7 +385,14 @@
             };
             scope.validateConfiguration = function () {
                 scope.validation = {};
-                if (!scope.formData.filters.officeId) { scope.validation.officeId = true; }
+                if (!scope.hasSelectedOffice()) { scope.validation.officeId = true; }
+                var newRate = scope.formData.newInterestRate;
+                var bounds = scope.newInterestRateBounds;
+                if ((scope.rateForm && scope.rateForm.$invalid) ||
+                        (newRate != null && newRate !== '' &&
+                            (!isFinite(newRate) || newRate < bounds.min || newRate > bounds.max))) {
+                    scope.validation.newInterestRate = true;
+                }
                 if (!scope.formData.filters.loanStatus) { scope.validation.loanStatus = true; }
                 if (scope.formData.filters.currentInterestRate === null || scope.formData.filters.currentInterestRate === undefined || scope.formData.filters.currentInterestRate === '') {
                     scope.validation.currentInterestRate = true;
@@ -459,7 +454,6 @@
                     scope.previewQuery.hasMore = (scope.previewQuery.page * scope.previewQuery.pageSize) < scope.previewQuery.total;
                     resourceFactory.bulkLoanRescheduleExecutionResource.get({ executionId: scope.executionId }, function (execution) {
                         scope.previewData.status = execution.status;
-                        scope.previewData.metrics = normalizeMetrics(execution);
                         resourceFactory.bulkLoanRescheduleExecutionResource.approvers({ executionId: scope.executionId }, function (approvers) {
                             scope.approverOptions = approvers || [];
                         });
@@ -476,7 +470,8 @@
                 });
             };
             scope.runPreview = function () {
-                if (!scope.validateConfiguration()) { return; }
+                if (scope.state.loadingTemplate || scope.state.loadingPreview || scope.state.resolvingExclusions ||
+                        !scope.validateConfiguration()) { return; }
                 clearApiError();
                 scope.state.loadingPreview = true;
                 resourceFactory.bulkLoanRescheduleResource.preview(buildPayload(), function (data) {

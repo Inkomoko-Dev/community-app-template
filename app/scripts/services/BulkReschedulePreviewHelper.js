@@ -18,7 +18,7 @@
                 { key: 'newTerm', label: 'label.bulkreschedule.newterm' },
                 { key: 'nextScheduledInstallment', label: 'label.bulkreschedule.nextinstallment' },
                 { key: 'rescheduleReason', label: 'label.bulkreschedule.reason.short' },
-                { key: 'resultReason', label: 'label.bulkreschedule.excludereason' }
+                { key: 'resultReason', label: 'label.bulkreschedule.resultreason' }
             ];
             this.newQuery = function (pageSize, extra) {
                 return angular.extend({
