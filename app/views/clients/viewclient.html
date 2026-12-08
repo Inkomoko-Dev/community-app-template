@@ -187,6 +187,31 @@
 			</span>
 		</div>
 	</script>
+	<script type="text/ng-template" id="renameDocumentDialog.html">
+		<div class="modal-header silver">
+			<h3 class="bolder">{{'label.heading.renamedocument' | translate}}</h3>
+		</div>
+		<div class="modal-body">
+			<form name="renameDocumentForm" class="form-horizontal">
+				<div class="form-group">
+					<label class="control-label col-sm-4" for="documentName">{{'label.input.name' | translate}}<span class="required">*</span></label>
+					<div class="col-sm-6">
+						<input type="text" id="documentName" name="documentName" class="form-control" ng-model="renameData.name" required>
+					</div>
+				</div>
+				<div class="form-group">
+					<label class="control-label col-sm-4" for="documentDescription">{{'label.input.description' | translate}}</label>
+					<div class="col-sm-6">
+						<textarea id="documentDescription" name="documentDescription" class="form-control" rows="2" ng-model="renameData.description"></textarea>
+					</div>
+				</div>
+			</form>
+		</div>
+		<div class="modal-footer">
+			<button class="btn btn-warning" ng-click="cancel()">{{'label.button.cancel' | translate}}</button>
+			<button class="btn btn-primary" ng-click="confirm()" ng-disabled="renameDocumentForm.$invalid">{{'label.button.save' | translate}}</button>
+		</div>
+	</script>
 	<script type="text/ng-template" id="editNote.html">
 		<div class="modal-header silver">
 			<h3 class="bolder">{{'label.edit' | translate}}</h3>
@@ -283,7 +308,7 @@
 											<a href="#/clients/survey/{{client.id}}">{{'label.survey' | translate}}</a>
 										</li>
 										<li class="{{button.icon}}">
-											<a href="#/selfservice/createuser/{{client.id}}">{{'label.createselfserviceuser' | translate}}</a>
+											<a href="#/selfservice/createuser/{{client.id}}" has-permission='CREATE_USER'>{{'label.createselfserviceuser' | translate}}</a>
 										</li>
 										<li data-ng-show="client.status.value=='Active' && client.legalForm.id==1 && isClientOtherInfoEnabled">
 											<a href="#/clientOtherInfo/{{client.id}}" has-permission='READ_CLIENTOTHERINFO'>{{'label.button.clientOtherInfo' | translate}}</a>
@@ -293,6 +318,12 @@
 										</li>
 										<li data-ng-show="client.status.value=='Active' && isClientRecruitmentSurveyEnabled">
 											<a href="#/clientRecruitmentSurvey/{{client.id}}" has-permission='READ_CLIENTRECRUITMENTSURVEY'>{{'label.button.clientRecruitmentSurvey' | translate}}</a>
+										</li>
+										<li>
+											<a href="#/partnerclientassignment/{{client.id}}" has-permission='CREATE_PARTNERCLIENT'>{{'label.heading.partnerassignment' | translate}}</a>
+										</li>
+										<li>
+											<a href="#/partnerclienthistory/{{client.id}}" has-permission='READ_PARTNERCLIENT'>{{'label.heading.partnerhistory' | translate}}</a>
 										</li>
 									</ul>
 								</span>
@@ -901,9 +932,39 @@
                                         <td><span class="padded-td">{{client.isStaff}}</span>
                                         </td>
                                     </tr>
+									<tr>
+										<th class="table-bold">{{ 'label.input.migrated' | translate }}</th>
+										<td><span class="padded-td">{{ (client.migrated ? 'label.heading.yes' : 'label.heading.no') | translate }}</span>
+										</td>
+									</tr>
+									<tr>
+										<th class="table-bold">{{ 'label.input.migratedOnDate' | translate }}</th>
+										<td><span class="padded-td">{{client.migratedOnDate | DateFormat}}</span>
+										</td>
+									</tr>
+									<tr>
+										<th class="table-bold">{{ 'label.input.migratedFromOffice' | translate }}</th>
+										<td><span class="padded-td">{{client.migratedFromOfficeName}}</span>
+										</td>
+									</tr>
 									<tr data-ng-show="client.mobileNo">
 										<th class="table-bold">{{ 'label.input.mobilenumber' | translate }}</th>
 										<td><span class="padded-td">{{client.mobileNo}}</span>
+										</td>
+									</tr>
+									<tr data-ng-show="partnerClient">
+										<th class="table-bold">{{ 'label.input.partner' | translate }}</th>
+										<td><span class="padded-td">{{partnerClient.partnerCode}}</span>
+										</td>
+									</tr>
+									<tr data-ng-show="partnerClient && partnerClient.status">
+										<th class="table-bold">{{ 'label.input.partnerStatus' | translate }}</th>
+										<td><span class="padded-td">{{partnerClient.status}}</span>
+										</td>
+									</tr>
+									<tr data-ng-show="partnerClient && partnerClient.assignmentDate">
+										<th class="table-bold">{{ 'label.input.partnerAssignmentDate' | translate }}</th>
+										<td><span class="padded-td">{{partnerClient.assignmentDate | DateFormat}}</span>
 										</td>
 									</tr>
 									<tr data-ng-show="client.gender.name">
@@ -1901,9 +1962,10 @@
 							<td>{{clientdocument.description}}</td>
 							<td>{{clientdocument.fileName}}</td>
 							<td>
-								<a target="_blank" href="{{hostUrl}}{{clientdocument.docUrl}}"><i class="fa fa-cloud-download"></i></a>&nbsp;
-								<a ng-show="clientdocument.fileIsImage" ng-click="previewDocument(clientdocument.docUrl,clientdocument.fileName)"><i class="fa fa-eye"></i></a>
-								<a ng-click="deleteDocument(clientdocument.id,$index)"><i class="fa fa-times"></i></a>
+								<a target="_blank" href="{{hostUrl}}{{clientdocument.docUrl}}" uib-tooltip="{{'label.button.download' | translate}}"><i class="fa fa-cloud-download"></i></a>&nbsp;
+								<a ng-show="clientdocument.fileIsImage" ng-click="previewDocument(clientdocument.docUrl,clientdocument.fileName)" uib-tooltip="{{'label.button.preview' | translate}}"><i class="fa fa-eye"></i></a>
+								<a ng-click="renameDocument(clientdocument,$index)" has-permission='UPDATE_DOCUMENT' uib-tooltip="{{'label.button.rename' | translate}}"><i class="fa fa-edit"></i></a>&nbsp;
+								<a ng-click="deleteDocument(clientdocument.id,$index)" has-permission='DELETE_DOCUMENT' uib-tooltip="{{'label.button.delete' | translate}}"><i class="fa fa-times"></i></a>
 							</td>
 						</tr>
 						</tbody>

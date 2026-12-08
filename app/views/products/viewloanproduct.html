@@ -12,7 +12,7 @@
         <div class="content">
             <div class="pull-right">
                 <div class="btn-group">
-                    <a href="#/editloanproduct/{{loanproduct.id}}" class="btn btn-primary" has-permission='UPDATE_LOANPRODUCT'><i
+                    <a href="#/editloanproduct/{{loanproduct.id}}" ng-if="loanproduct.id" class="btn btn-primary" has-permission='UPDATE_LOANPRODUCT'><i
                        class="fa fa-edit "></i>&nbsp;&nbsp;{{'label.button.edit' | translate}}</a>
                 </div>
             </div>
@@ -65,6 +65,10 @@
     <td colspan="3">{{loanproduct.isIslamic}}</td>
 </tr>
 <tr>
+    <td>{{'label.heading.enableThirdPartyDisbursement' | translate}} :</td>
+    <td colspan="3">{{loanproduct.enableThirdPartyDisbursement}}</td>
+</tr>
+<tr>
     <td colspan="4"><br/></td>
 </tr>
 <tr class="bottomborder">
@@ -109,8 +113,8 @@
     </td>
 </tr>
 <tr>
-    <td>{{'label.heading.repayevery' | translate}}:</td>
-    <td colspan="3">{{loanproduct.repaymentEvery}}&nbsp;&nbsp;{{loanproduct.repaymentFrequencyType.value}}</td>
+    <td>{{'label.heading.repaymentfrequency' | translate}}:</td>
+    <td colspan="3">{{loanproduct.repaymentFrequencyName || (loanproduct.repaymentEvery | RepaymentFrequencyLabel:loanproduct.repaymentFrequencyType)}}</td>
 </tr>
 <tr ng-show="!loanproduct.isLinkedToFloatingInterestRates">
     <td>{{'label.heading.nominalinterestrate' | translate}}:</td>
@@ -440,6 +444,12 @@
     <tr ng-show="allowAttributeConfiguration">
         <td>{{'label.input.arearstolerance' | translate}}</td>
         <td colspan="3">{{arrearsTolerance}}</td>
+    </tr>
+    <tr>
+        <td>{{'label.input.residualautoclose' | translate}}</td>
+        <td>{{loanproduct.residualAutoCloseEnabled ? 'Yes' : 'No'}}</td>
+        <td>{{'label.input.residualclosurethreshold' | translate}}</td>
+        <td>{{loanproduct.residualClosureThreshold | number}}</td>
     </tr>
     <tr ng-show="allowAttributeConfiguration">
         <td>{{'label.input.repaidevery' | translate}}</td>

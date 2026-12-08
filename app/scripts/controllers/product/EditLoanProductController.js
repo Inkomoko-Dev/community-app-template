@@ -55,6 +55,9 @@
                         scope.overduecharges.push(scope.penaltyOptions[i]);
                     }
                 }
+                if (!scope.product.interestRecalculationNthDayTypeOptions) {
+                    scope.product.interestRecalculationNthDayTypeOptions = [];
+                }
                 scope.product.interestRecalculationNthDayTypeOptions.push({"code" : "onDay", "id" : -2, "value" : "on day"});
                 scope.formData = {
                     name: scope.product.name,
@@ -88,6 +91,8 @@
                     interestCalculationPeriodType: scope.product.interestCalculationPeriodType.id,
                     allowPartialPeriodInterestCalcualtion:scope.product.allowPartialPeriodInterestCalcualtion,
                     inArrearsTolerance: scope.product.inArrearsTolerance,
+                    residualAutoCloseEnabled: scope.product.residualAutoCloseEnabled === true,
+                    residualClosureThreshold: scope.product.residualClosureThreshold,
                     transactionProcessingStrategyId: scope.product.transactionProcessingStrategyId,
                     graceOnPrincipalPayment: scope.product.graceOnPrincipalPayment,
                     graceOnInterestPayment: scope.product.graceOnInterestPayment,
@@ -116,6 +121,7 @@
                     isBnplLoanProduct : scope.product.isBnplLoanProduct,
                     requiresEquityContribution : scope.product.requiresEquityContribution,
                     equityContributionLoanPercentage : scope.product.equityContributionLoanPercentage,
+                    enableThirdPartyDisbursement : scope.product.enableThirdPartyDisbursement,
                     allowableDSCR : scope.product.allowableDSCR,
                 };
 
@@ -174,6 +180,7 @@
                 else{
                     scope.allowAttributeConfiguration = false;
                 }
+                mifosX.models.RepaymentFrequency.bindTo(scope);
 
                 if (scope.product.holdGuaranteeFunds) {
                     scope.formData.mandatoryGuarantee = scope.product.productGuaranteeData.mandatoryGuarantee;
@@ -231,7 +238,6 @@
                     scope.formData.incomeFromRecoveryAccountId = scope.product.accountingMappings.incomeFromRecoveryAccount.id;
                     scope.formData.writeOffAccountId = scope.product.accountingMappings.writeOffAccount.id;
                     scope.formData.overpaymentLiabilityAccountId = scope.product.accountingMappings.overpaymentLiabilityAccount.id;
-
                     _.each(scope.product.paymentChannelToFundSourceMappings, function (fundSource) {
                         scope.configureFundOptions.push({
                             paymentTypeId: fundSource.paymentType.id,
@@ -482,7 +488,30 @@
                 }
             }
 
+            scope.residualAutoCloseToggled = function () {
+                if (scope.formData.residualAutoCloseEnabled === true) {
+                    return;
+                }
+                scope.formData.residualAutoCloseEnabled = false;
+                scope.formData.residualClosureThreshold = null;
+                var field = scope.editloanproductform && scope.editloanproductform.residualClosureThreshold;
+                if (!field) {
+                    return;
+                }
+                field.$setViewValue('');
+                field.$setPristine();
+                field.$setUntouched();
+                scope.$evalAsync(function () {
+                    field.$setValidity('required', true);
+                    field.$setValidity('parse', true);
+                    field.$validate();
+                });
+            };
+
             scope.submit = function () {
+                if (scope.assertRepaymentFrequencyValid && !scope.assertRepaymentFrequencyValid(false)) {
+                    return;
+                }
                 scope.paymentChannelToFundSourceMappings = [];
                 scope.feeToIncomeAccountMappings = [];
                 scope.penaltyToIncomeAccountMappings = [];
@@ -622,6 +651,11 @@
                     delete this.formData.recalculationRestFrequencyNthDayType;
                 }
 
+                if (this.formData.residualAutoCloseEnabled !== true) {
+                    this.formData.residualAutoCloseEnabled = false;
+                    this.formData.residualClosureThreshold = null;
+                }
+
                 if(scope.chart){
                      var newChart = copyChartData(scope.chart);
                      if(newChart.chartSlabs.length > 0){
@@ -638,7 +672,7 @@
                 }
 
                 resourceFactory.loanProductResource.put({loanProductId: routeParams.id}, this.formData, function (data) {
-                    location.path('/viewloanproduct/' + data.resourceId);
+                    location.path('/viewloanproduct/' + (data.resourceId || routeParams.id));
                 });
             }
 

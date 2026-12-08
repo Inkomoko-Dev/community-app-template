@@ -3,11 +3,20 @@
         ViewProvisioningEntryController: function (scope, routeParams, paginatorService, resourceFactory, location, $uibModal) {
             scope.charge = [];
             scope.choice = 0;
-            var i = 0 ;
-            var temp = 0 ;
             scope.totalReservedAmount;
             scope.formData = {};
             scope.transactions = [];
+            scope.entryId = routeParams.entryId;
+
+            scope.formatClassificationType = function (classificationType) {
+                if (classificationType === 'WRITTEN_OFF_PORTFOLIO') {
+                    return 'Written-Off Portfolio';
+                }
+                if (classificationType === 'PROVISION_BUCKET') {
+                    return 'Provision Bucket';
+                }
+                return classificationType;
+            };
 
             resourceFactory.officeResource.getAllOffices(function (data) {
                 scope.offices = data;
@@ -24,9 +33,17 @@
                 scope.data = data ;
                 scope.createdby = data.createdUser ;
                 scope.createdDate = data.createdDate ;
+                scope.provisioningDate = data.provisioningDate || data.createdDate;
+                scope.executedAt = data.executedAt || data.createdDate;
+                scope.runScope = data.runScope;
+                scope.criteriaVersions = data.criteriaVersions || [];
                 scope.totalReservedAmount = data.reservedAmount ;
                 scope.isjournalEntriesCreated = !data.journalEntry ;
             });
+
+            scope.toggleLoans = function (entry) {
+                entry.showLoans = !entry.showLoans;
+            };
 
             scope.searchTransaction = function () {
                 scope.transactions = paginatorService.paginate(fetchFunction, 10);

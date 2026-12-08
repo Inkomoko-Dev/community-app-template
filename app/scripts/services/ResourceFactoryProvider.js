@@ -67,7 +67,8 @@
                         get: { method: 'GET', params: {}, isArray: true }
                     }),
                     clientDocumentsResource: defineResource(apiVer + "/clients/:clientId/documents/:documentId", { clientId: '@clientId', documentId: '@documentId' }, {
-                        getAllClientDocuments: { method: 'GET', params: {}, isArray: true }
+                        getAllClientDocuments: { method: 'GET', params: {}, isArray: true },
+                        update: { method: 'PUT', params: {} }
                     }),
                     clientAccountResource: defineResource(apiVer + "/clients/:clientId/accounts", { clientId: '@clientId', fields: '@fields' }, {
                         getAllAccounts: { method: 'GET', params: { fields: '@fields' } }
@@ -262,14 +263,51 @@
                         post: { method: 'POST', params: {}, isArray: true }
                     }),
                     loanResource: defineResource(apiVer + "/loans/:loanId/:resourceType/:resourceId", { resourceType: '@resourceType', loanId: '@loanId', resourceId: '@resourceId', limit: '@limit', sqlSearch: '@sqlSearch' }, {
-                        getAllLoans: { method: 'GET', params: { limit: '@limit', sqlSearch: '@sqlSearch' } },
+                        getAllLoans: { method: 'GET', params: { limit: '@limit', offset: '@offset', sqlSearch: '@sqlSearch' } },
                         getAllNotes: { method: 'GET', params: {}, isArray: true },
+                        getAllCollaterals: { method: 'GET', params: {}, isArray: true },
                         put: { method: 'PUT', params: {} }
+                    }),
+                    excessRefundResource: defineResource(apiVer + "/excess-refunds/:refundId", { refundId: '@refundId', loanId: '@loanId', status: '@status', batchId: '@batchId', command: '@command' }, {
+                        getAll: { method: 'GET', isArray: true },
+                        get: { method: 'GET' },
+                        save: { method: 'POST' },
+                        command: { method: 'POST', params: { command: '@command' } }
+                    }),
+                    excessRefundTemplateResource: defineResource(apiVer + "/loans/:loanId/excess-refund-template", { loanId: '@loanId' }, {
+                        get: { method: 'GET' }
+                    }),
+                    excessRefundBatchResource: defineResource(apiVer + "/excess-refund-batches/:batchId", { batchId: '@batchId', command: '@command' }, {
+                        save: { method: 'POST' },
+                        command: { method: 'POST', params: { command: '@command' } }
                     }),
                     loanChargeTemplateResource: defineResource(apiVer + "/loans/:loanId/charges/template", { loanId: '@loanId' }, {
                         get: { method: 'GET', params: {} }
                     }),
                     loanChargesResource: defineResource(apiVer + "/loans/:loanId/charges/:chargeId", { loanId: '@loanId', chargeId: '@chargeId' }, {
+                        adjust: {
+                            method: 'POST',
+                            params: { command: 'adjust' }
+                        },
+                        historicalWaive: {
+                            method: 'POST',
+                            params: { command: 'historicalwaive' }
+                        },
+                        get: {
+                            method: 'GET'
+                        }
+                    }),
+                    historicalPenaltyWaiverPreviewResource: defineResource(apiVer + "/loans/:loanId/charges/:chargeId/historicalwaiver/preview", { loanId: '@loanId', chargeId: '@chargeId' }, {
+                        get: { method: 'GET' }
+                    }),
+                    historicalPenaltyWaiverResource: defineResource(apiVer + "/loans/historicalpenaltywaivers/:waiverId", { waiverId: '@waiverId' }, {
+                        getAll: { method: 'GET', isArray: true },
+                        get: { method: 'GET' },
+                        approve: { method: 'POST', params: { command: 'approve' } },
+                        reject: { method: 'POST', params: { command: 'reject' } }
+                    }),
+                    historicalPenaltyWaiversByLoanResource: defineResource(apiVer + "/loans/historicalpenaltywaivers/loans/:loanId", { loanId: '@loanId' }, {
+                        getAll: { method: 'GET', isArray: true }
                     }),
                     loanCollateralTemplateResource: defineResource(apiVer + "/loans/:loanId/collaterals/template", { loanId: '@loanId' }, {
                         get: { method: 'GET', params: {} }
@@ -281,7 +319,9 @@
                         get: { method: 'GET', params: {} }
                     }),
                     loanTrxnsResource: defineResource(apiVer + "/loans/:loanId/transactions/:transactionId", { loanId: '@loanId', transactionId: '@transactionId' }, {
-                        get: { method: 'GET', params: {} }
+                        get: { method: 'GET', params: {} },
+                        save: { method: 'POST', params: {} },
+                        editDisbursementInsurance: { method: 'POST', params: { command: 'editDisbursementInsurance' } }
                     }),
                     loancollateralResource: defineResource(apiVer + "/loan-collateral-management/:collateralId", { collateralId: '@collateralId' }, {
                         get: { method: 'GET', params: {} },
@@ -289,6 +329,9 @@
                     LoanAccountResource: defineResource(apiVer + "/loans/:loanId/:resourceType/:chargeId", { loanId: '@loanId', resourceType: '@resourceType', chargeId: '@chargeId' }, {
                         getLoanAccountDetails: { method: 'GET', params: {} },
                         update: { method: 'PUT' }
+                    }),
+                    PaymentHubDisbursementStatusResource: defineResource(apiVer + "/loans/:loanId/paymenthub-disbursement-status", { loanId: '@loanId' }, {
+                        check: { method: 'POST' }
                     }),
                     glimLoan: defineResource(apiVer + "/loans/glimAccount/:glimId", { glimId: '@glimId', command: '@command' }, {
                         post: { method: 'POST', params: {} }
@@ -304,7 +347,8 @@
                         update: { method: 'PUT' }
                     }),
                     LoanDocumentResource: defineResource(apiVer + "/loans/:loanId/documents/:documentId", { loanId: '@loanId', documentId: '@documentId' }, {
-                        getLoanDocuments: { method: 'GET', params: {}, isArray: true }
+                        getLoanDocuments: { method: 'GET', params: {}, isArray: true },
+                        update: { method: 'PUT', params: {} }
                     }),
                     RecurringDocumentResource: defineResource(apiVer + "/recurring/:accountId/documents/:documentId", { accountId: '@accountId', documentId: '@documentId' }, {
                         getRecurringDocuments: { method: 'GET', params: {}, isArray: true }
@@ -316,13 +360,19 @@
                     }),
                     userListResource: defineResource(apiVer + "/users/:userId", { userId: '@userId' }, {
                         getAllUsers: { method: 'GET', params: {}, isArray: true },
-                        update: { method: 'PUT' }
+                        update: { method: 'PUT' },
+                        delete: { method: 'DELETE', hasBody: true }
                     }),
                     userTemplateResource: defineResource(apiVer + "/users/template", {}, {
                         get: { method: 'GET', params: {} }
                     }),
                     employeeResource: defineResource(apiVer + "/staff/:staffId", { staffId: '@staffId', status: "all" }, {
                         getAllEmployees: { method: 'GET', params: {}, isArray: true },
+                        getLoanOfficers: {
+                            method: 'GET',
+                            params: { status: 'active', loanOfficersOnly: true },
+                            isArray: true
+                        },
                         update: { method: 'PUT' }
                     }),
                     globalSearch: defineResource(apiVer + "/search", { query: '@query', resource: '@resource' }, {
@@ -357,6 +407,12 @@
                     accountCoaResource: defineResource(apiVer + "/glaccounts/:glAccountId", { glAccountId: '@glAccountId' }, {
                         getAllAccountCoas: { method: 'GET', params: {}, isArray: true },
                         update: { method: 'PUT' }
+                    }),
+                    glAccountsResource:defineResource(apiVer + '/glaccounts', {}, {
+                        getAll: {
+                            method: 'GET',
+                            isArray: true
+                        }
                     }),
                     accountCoaTemplateResource: defineResource(apiVer + "/glaccounts/template", {}, {
                         get: { method: 'GET', params: {} }
@@ -431,7 +487,8 @@
                         update: { method: 'PUT' }
                     }),
                     savingsDocumentsResource: defineResource(apiVer + "/savings/:savingsId/documents/:documentId", { savingsId: '@savingsId', documentId: '@documentId' }, {
-                        getAllSavingsDocuments: { method: 'GET', params: {}, isArray: true }
+                        getAllSavingsDocuments: { method: 'GET', params: {}, isArray: true },
+                        update: { method: 'PUT', params: {} }
                     }),
                     gsimResource: defineResource(apiVer + "/savingsaccounts/gsim/:parentAccountId", { parentAccountId: '@parentAccountId' }, {
                         post: { method: 'POST', params: {} },
@@ -580,6 +637,31 @@
                         put: { method: 'POST', params: { command: 'reschedule' } },
                         reject: { method: 'POST', params: { command: 'reject' } },
                         approve: { method: 'POST', params: { command: 'approve' } }
+                    }),
+                    bulkLoanRescheduleTemplateResource: defineResource(apiVer + "/bulk-reschedule/template-data", {}, {
+                        get: { method: 'GET', params: {}}
+                    }),
+
+                    bulkLoanRescheduleResource: defineResource(apiVer + "/bulk-reschedule", {}, {
+                        getAll: { method: 'GET', params: {status: '@status', officeId: '@officeId', assignedToMe: '@assignedToMe', dateRange: '@dateRange', limit: '@limit', offset: '@offset'}},
+                        preview: { method: 'POST', params: {}}
+                    }),
+
+                    bulkLoanRescheduleExecutionResource: defineResource( apiVer + "/bulk-reschedule/:executionId", { executionId: '@executionId'}, {
+                        get: { method: 'GET', params: {}},
+                        preview: { method: 'GET', url: baseUrl + apiVer + "/bulk-reschedule/:executionId/preview", params: { executionId: '@executionId', page: '@page', size: '@size', status: '@status', sortBy: '@sortBy', sortOrder: '@sortOrder'}},
+                        approvers: { method: 'GET', isArray: true, url: baseUrl + apiVer + "/bulk-reschedule/:executionId/approvers", params: { executionId: '@executionId'}},
+                        audit: { method: 'GET', isArray: true, url: baseUrl + apiVer + "/bulk-reschedule/:executionId/audit", params: { executionId: '@executionId'}},
+                        cancel: { method: 'DELETE', url: baseUrl + apiVer + "/bulk-reschedule/:executionId", params: { executionId: '@executionId'}},
+                        submitForApproval: { method: 'POST', url: baseUrl + apiVer + "/bulk-reschedule/:executionId/submit-for-approval", params: { executionId: '@executionId'}}
+                    }),
+
+                    bulkLoanRescheduleCommandResource: defineResource( apiVer + "/bulk-reschedule/:executionId/:command", {executionId: '@executionId', command: '@command'}, {
+                        approve: { method: 'POST', params: { command: 'approve' }},
+                        reject: { method: 'POST', params: { command: 'reject'}},
+                        execute: { method: 'POST', params: { command: 'execute'}},
+                        recover: { method: 'POST', params: { command: 'recover'}},
+                        rollback: { method: 'POST', params: { command: 'rollback'}}
                     }),
                     auditResource: defineResource(apiVer + "/audits/:templateResource", { templateResource: '@templateResource' }, {
                         get: { method: 'GET', params: {} },
@@ -769,14 +851,26 @@
                     loanDecisionEngineResource: defineResource(apiVer + "/loans/decision/reviewApplication/:loanId", { loanId: '@loanId' }, {
                         reviewApplication: { method: 'POST', params: {} },
                     }),
+                    rejectLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/reviewApplication/reject/:loanId", { loanId: '@loanId' }, {
+                        rejectReviewApplication: { method: 'POST', params: {} },
+                    }),
                     collateralReviewLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/collateralReview/:loanId", { loanId: '@loanId' }, {
                         collateralReview: { method: 'POST', params: {} },
+                    }),
+                    rejectCollateralReviewLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/collateralReview/reject/:loanId", { loanId: '@loanId' }, {
+                        rejectCollateralReview: { method: 'POST', params: {} },
                     }),
                     approveDueDiligenceLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/dueDiligence/:loanId", { loanId: '@loanId' }, {
                         approveDueDiligence: { method: 'POST', params: {} },
                     }),
+                    rejectDueDiligenceLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/dueDiligence/reject/:loanId", { loanId: '@loanId' }, {
+                        rejectDueDiligence: { method: 'POST', params: {} },
+                    }),
                     dueDiligenceLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/template/:loanId", { loanId: '@loanId' }, {
                         getTemplate: { method: 'GET', params: {} },
+                    }),
+                    loanDecisionHistoryResource: defineResource(apiVer + "/loans/decision/details/:loanId", { loanId: '@loanId' }, {
+                        get: { method: 'GET', params: {} },
                     }),
                     addApprovalMatrixEngineResource: defineResource(apiVer + "/loans/decision/approvalMatrix/createApprovalMatrix", {}, {
                         save: { method: 'POST', params: {} },
@@ -796,23 +890,51 @@
                     updateApprovalMatrixDetailsEngineResource: defineResource(apiVer + "/loans/decision/updateApprovalMatrix/:approvalMatrixId", { approvalMatrixId: '@approvalMatrixId' }, {
                         put: { method: 'PUT', params: {} },
                     }),
+                    // Dynamic IC Review Level Resources (Levels One through Ten)
                     icReviewLevelOneLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelOne/:loanId", { loanId: '@loanId' }, {
                         acceptIcReviewLevelOne: { method: 'POST', params: {} },
+                    }),
+                    rejectIcReviewLevelOneLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelOne/reject/:loanId", { loanId: '@loanId' }, {
+                        rejectIcReviewLevelOne: { method: 'POST', params: {} },
                     }),
                     icReviewLevelTwoLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelTwo/:loanId", { loanId: '@loanId' }, {
                         acceptIcReviewLevelTwo: { method: 'POST', params: {} },
                     }),
+                    rejectIcReviewLevelTwoLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelTwo/reject/:loanId", { loanId: '@loanId' }, {
+                        rejectIcReviewLevelTwo: { method: 'POST', params: {} },
+                    }),
                     icReviewLevelThreeLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelThree/:loanId", { loanId: '@loanId' }, {
                         acceptIcReviewLevelThree: { method: 'POST', params: {} },
+                    }),
+                    rejectIcReviewLevelThreeLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelThree/reject/:loanId", { loanId: '@loanId' }, {
+                        rejectIcReviewLevelThree: { method: 'POST', params: {} },
                     }),
                     icReviewLevelFourLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelFour/:loanId", { loanId: '@loanId' }, {
                         acceptIcReviewLevelFour: { method: 'POST', params: {} },
                     }),
+                    rejectIcReviewLevelFourLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelFour/reject/:loanId", { loanId: '@loanId' }, {
+                        rejectIcReviewLevelFour: { method: 'POST', params: {} },
+                    }),
                     icReviewLevelFiveLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelFive/:loanId", { loanId: '@loanId' }, {
                         acceptIcReviewLevelFive: { method: 'POST', params: {} },
                     }),
+                    rejectIcReviewLevelFiveLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/icReviewDecisionLevelFive/reject/:loanId", { loanId: '@loanId' }, {
+                        rejectIcReviewLevelFive: { method: 'POST', params: {} },
+                    }),
+                    // Dynamic IC Review Levels (6+) - Uses new dynamic endpoint pattern
+                    // Accept: POST /loans/decision/icReviewDecision/level/{levelNumber}/{loanId}
+                    // Reject: POST /loans/decision/icReviewDecision/level/{levelNumber}/reject/{loanId}
+                    icReviewDynamicLevelResource: defineResource(apiVer + "/loans/decision/icReviewDecision/level/:levelNumber/:loanId", { levelNumber: '@levelNumber', loanId: '@loanId' }, {
+                        accept: { method: 'POST', params: {} },
+                    }),
+                    rejectIcReviewDynamicLevelResource: defineResource(apiVer + "/loans/decision/icReviewDecision/level/:levelNumber/reject/:loanId", { levelNumber: '@levelNumber', loanId: '@loanId' }, {
+                        reject: { method: 'POST', params: {} },
+                    }),
                     prepareAndSignContractLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/prepareAndSignContract/:loanId", { loanId: '@loanId' }, {
                         acceptPrepareAndSignContract: { method: 'POST', params: {} },
+                    }),
+                    rejectPrepareAndSignContractLoanDecisionEngineResource: defineResource(apiVer + "/loans/decision/prepareAndSignContract/reject/:loanId", { loanId: '@loanId' }, {
+                        rejectPrepareAndSignContract: { method: 'POST', params: {} },
                     }),
                     getAllLoansPendingDecisionEngineResource: defineResource(apiVer + "/loans/decision/getAllLoansPendingDecisionEngine/:nextLoanDecisionState", { nextLoanDecisionState: '@nextLoanDecisionState' }, {
                         getAll: { method: 'GET', params: {}, isArray: true },
@@ -822,7 +944,15 @@
                         getAll: { method: 'GET', params: {}, isArray: true },
                         template: { method: 'GET', params: {} },
                         post: { method: 'POST', params: {} },
-                        put: { method: 'PUT', params: {} }
+                        put: { method: 'PUT', params: {} },
+                        delete: { method: 'DELETE', params: {} }
+                    }),
+                    provisioningCriteriaVersions: defineResource(apiVer + "/provisioningcriteria/:criteriaId/versions/:versionId", {
+                        criteriaId: '@criteriaId',
+                        versionId: '@versionId'
+                    }, {
+                        getAll: { method: 'GET', url: baseUrl + apiVer + '/provisioningcriteria/:criteriaId/versions', isArray: true },
+                        get: { method: 'GET', params: {} }
                     }),
                     provisioningentries: defineResource(apiVer + "/provisioningentries/:entryId", { entryId: '@entryId' }, {
                         get: { method: 'GET', params: {} },
@@ -905,7 +1035,8 @@
                         get: { method: 'GET', isArray: true }
                     }),
                     creditBureauByLoanProductId: defineResource(apiVer + "/CreditBureauConfiguration/loanProduct/:loanProductId", { loanProductId: '@loanProductId' }, {
-                        get: { method: 'GET', params: {} }
+                        get: { method: 'GET', params: {} },
+                        probe: { method: 'GET', params: {}, ignoreErrorBanner: true }
                     }),
                     lpdropdown: defineResource(apiVer + "/CreditBureauConfiguration/loanProduct", {}, {
                         get: { method: 'GET', isArray: true }
@@ -913,12 +1044,28 @@
                     provisioningjournals: defineResource(apiVer + "/journalentries/provisioning", {}, {
                         get: { method: 'GET', params: {} }
                     }),
+                    provisioningJournals: defineResource(apiVer + "/provisioningentries/provisionjournals/:journalId", { journalId: '@journalId' }, {
+                        get: { method: 'GET', params: {} },
+                        getAll: { method: 'GET', params: {}, isArray: true }
+                    }),
+                    externalOrganizationMappingResource: defineResource(apiVer + "/externalorganizationmappings/:mappingId", { mappingId: '@mappingId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true },
+                        get: { method: 'GET', params: {} },
+                        update: { method: 'PUT', params: {} }
+                    }),
+                    externalOrganizationMappingImportResource: defineResource(apiVer + "/externalorganizationmappings/import", {}, {
+                        post: { method: 'POST' }
+                    }),
                     provisioningentriesSearch: defineResource(apiVer + "/provisioningentries/entries", {}, {
                         get: { method: 'GET', params: {} }
                     }),
 
-                    provisioningcategory: defineResource(apiVer + "/provisioningcategory", {}, {
-                        getAll: { method: 'GET', params: {}, isArray: true }
+                    provisioningcategory: defineResource(apiVer + "/provisioningcategory/:categoryId", { categoryId: '@categoryId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true },
+                        get: { method: 'GET', params: {} },
+                        post: { method: 'POST', params: {} },
+                        put: { method: 'PUT', params: {} },
+                        delete: { method: 'DELETE', params: {} }
                     }),
 
                     floatingrates: defineResource(apiVer + "/floatingrates/:floatingRateId", { floatingRateId: '@floatingRateId' }, {
@@ -985,8 +1132,108 @@
                         delete: { method: 'DELETE', params: {} }
                     }),
 
+                    whatsAppCampaignTemplateResource: defineResource(apiVer + "/whatsappcampaigns/template", {}, {
+                        get: { method: 'GET', params: {} }
+                    }),
+
+                    whatsAppCampaignResource: defineResource(apiVer + "/whatsappcampaigns/:campaignId/:additionalParam", { campaignId: '@campaignId', additionalParam: '@additionalParam' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true },
+                        get: { method: 'GET', params: {} },
+                        save: { method: 'POST', params: {} },
+                        update: { method: 'PUT', params: {} },
+                        preview: { method: 'POST', params: {} },
+                        withCommand: { method: 'POST', params: {} },
+                        delete: { method: 'DELETE', params: {} }
+                    }),
+
                     smsResource: defineResource(apiVer + "/sms/:campaignId/messageByStatus", { campaignId: '@campaignId', additionalParam: '@additionalParam' }, {
                         getByStatus: { method: 'GET', params: {} }
+                    }),
+
+                    africasTalkingMessageResource: defineResource(apiVer + "/africastalking/messages/:messageId", { messageId: '@resourceId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        get: { method: 'GET', params: {}, headers: { 'Content-Type': undefined } },
+                        save: { method: 'POST', params: {} }
+                    }),
+
+                    africasTalkingVoiceResource: defineResource(apiVer + "/africastalking/voice/calls/:callId", { callId: '@resourceId' }, {
+                        getAll: { method: 'GET', url: baseUrl + apiVer + "/africastalking/voice/calls", params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        get: { method: 'GET', params: {}, headers: { 'Content-Type': undefined } },
+                        save: { method: 'POST', url: baseUrl + apiVer + "/africastalking/voice/calls", params: {} }
+                    }),
+
+                    africasTalkingVoiceDashboardResource: defineResource(apiVer + "/africastalking/voice/dashboard", {}, {
+                        get: { method: 'GET', params: {}, headers: { 'Content-Type': undefined } }
+                    }),
+
+                    africasTalkingVoiceCallbackResource: defineResource(apiVer + "/africastalking/voice/callbacks/:callbackId", { callbackId: '@callbackId' }, {
+                        getAll: { method: 'GET', url: baseUrl + apiVer + "/africastalking/voice/callbacks", params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        get: { method: 'GET', params: {}, headers: { 'Content-Type': undefined } },
+                        dispatch: { method: 'POST', params: {}, url: baseUrl + apiVer + "/africastalking/voice/callbacks/:callbackId/dispatch" }
+                    }),
+
+                    africasTalkingVoiceIvrMenuDefinitionResource: defineResource(apiVer + "/africastalking/voice/menus/definitions/:menuKey/:languageCode", { menuKey: '@menuKey', languageCode: '@languageCode' }, {
+                        getAll: { method: 'GET', url: baseUrl + apiVer + "/africastalking/voice/menus/definitions", params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        update: { method: 'PUT', params: {} }
+                    }),
+
+                    africasTalkingVoiceIvrMenuOptionResource: defineResource(apiVer + "/africastalking/voice/menus/options/:optionId", { optionId: '@optionId' }, {
+                        getAll: { method: 'GET', url: baseUrl + apiVer + "/africastalking/voice/menus/options", params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        save: { method: 'POST', url: baseUrl + apiVer + "/africastalking/voice/menus/options", params: {} },
+                        update: { method: 'PUT', params: {} },
+                        delete: { method: 'DELETE', params: {} }
+                    }),
+
+                    africasTalkingVoiceVoicemailResource: defineResource(apiVer + "/africastalking/voice/voicemails", {}, {
+                        getAll: { method: 'GET', params: {}, isArray: true, headers: { 'Content-Type': undefined } }
+                    }),
+
+                    africasTalkingVoiceQueueResource: defineResource(apiVer + "/africastalking/voice/queue", {}, {
+                        getAll: { method: 'GET', params: {}, isArray: true, headers: { 'Content-Type': undefined } }
+                    }),
+
+                    africasTalkingConnectivityResource: defineResource(apiVer + "/africastalking/connectivity", {}, {
+                        get: { method: 'GET', params: {}, headers: { 'Content-Type': undefined } }
+                    }),
+
+                    whatsAppInteractiveTicketResource: defineResource(apiVer + "/whatsapp/interactive/tickets/:ticketId", { ticketId: '@ticketId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        get: { method: 'GET', params: {}, headers: { 'Content-Type': undefined } },
+                        update: { method: 'PUT', params: {} }
+                    }),
+
+                    whatsAppInteractiveTicketMessageResource: defineResource(apiVer + "/whatsapp/interactive/tickets/:ticketId/messages", { ticketId: '@ticketId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true, headers: { 'Content-Type': undefined } }
+                    }),
+
+                    whatsAppInteractiveBusinessHoursResource: defineResource(apiVer + "/whatsapp/interactive/business-hours/:businessHoursId", { businessHoursId: '@businessHoursId' }, {
+                        getAll: { method: 'GET', url: baseUrl + apiVer + "/whatsapp/interactive/business-hours", params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        update: { method: 'PUT', params: {} }
+                    }),
+
+                    whatsAppInteractiveDashboardResource: defineResource(apiVer + "/whatsapp/interactive/dashboard", {}, {
+                        get: { method: 'GET', params: {}, headers: { 'Content-Type': undefined } }
+                    }),
+
+                    whatsAppInteractiveConversationResource: defineResource(apiVer + "/whatsapp/interactive/conversations/search", {}, {
+                        search: { method: 'GET', params: {}, isArray: true, headers: { 'Content-Type': undefined } }
+                    }),
+
+                    whatsAppInteractiveConfigResource: defineResource(apiVer + "/whatsapp/interactive/config/:areaCode", { areaCode: '@areaCode' }, {
+                        getAll: { method: 'GET', url: baseUrl + apiVer + "/whatsapp/interactive/config", params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        update: { method: 'PUT', params: {} }
+                    }),
+
+                    whatsAppInteractiveMenuDefinitionResource: defineResource(apiVer + "/whatsapp/interactive/menus/definitions/:menuKey/:languageCode", { menuKey: '@menuKey', languageCode: '@languageCode' }, {
+                        getAll: { method: 'GET', url: baseUrl + apiVer + "/whatsapp/interactive/menus/definitions", params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        update: { method: 'PUT', params: {} }
+                    }),
+
+                    whatsAppInteractiveMenuOptionResource: defineResource(apiVer + "/whatsapp/interactive/menus/options/:optionId", { optionId: '@optionId' }, {
+                        getAll: { method: 'GET', url: baseUrl + apiVer + "/whatsapp/interactive/menus/options", params: {}, isArray: true, headers: { 'Content-Type': undefined } },
+                        save: { method: 'POST', url: baseUrl + apiVer + "/whatsapp/interactive/menus/options", params: {} },
+                        update: { method: 'PUT', params: {} },
+                        delete: { method: 'DELETE', params: {} }
                     }),
 
                     entityDatatableChecksResource: defineResource(apiVer + "/entityDatatableChecks/:entityDatatableCheckId/:additionalParam", { entityDatatableCheckId: '@entityDatatableCheckId', additionalParam: '@additionalParam' }, {
@@ -1073,15 +1320,65 @@
                             get: { method: 'GET' }
                         }
                     ),
+
+                    authorizedSignersResource: defineResource(
+                        apiVer + "/reports/jasper/approvers",
+                        { query: { method: 'GET', isArray: true } }
+
+                    ),
+
                     reportParamResource: defineResource(apiVer + "/reports/jasper/parameters/:reportName", { reportName: '@reportName' }, {
                         get: { method: 'GET', isArray: true }
                     }),
-
+                    banksResource: defineResource(apiVer + "/banks", {}, {
+                        getAll: { method: 'GET', params: {}, isArray: true },
+                        search: { method: 'GET', params: {}, isArray: true }
+                    }),
+                    suppliersResource: defineResource(apiVer + "/suppliers/:supplierId", { supplierId: '@supplierId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: false },
+                        get: { method: 'GET', params: { supplierId: '@supplierId' } },
+                        template: { method: 'GET', params: { supplierId: 'template' } }
+                    }),
                     crbPostingReportsViewResource: defineResource(
                          apiVer + "/crb/posting-logs",
                         {},
                         { query: { method: 'GET', isArray: true } }
-                    )
+                    ),
+                    partnerClientResource: defineResource(apiVer + "/partner/clients/:clientId/:resourceType", { clientId: '@clientId', resourceType: '@resourceType', partnerCode: '@partnerCode', reason: '@reason', phone: '@phone' }, {
+                        getAll: { method: 'GET', params: {}, isArray: false },
+                        get: { method: 'GET', params: {} },
+                        getAssignment: { method: 'GET', params: { resourceType: 'assignment' } },
+                        assign: { method: 'POST', params: { resourceType: 'assign' } },
+                        remove: { method: 'DELETE', params: { resourceType: 'mapping' } }
+                    }),
+                    partnerClientHistoryResource: defineResource(apiVer + "/partner/clients/:clientId/history", { clientId: '@clientId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true }
+                    }),
+                    disbursementProviderResource: defineResource(apiVer + "/disbursement-providers/:providerId", { providerId: '@providerId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true },
+                        get: { method: 'GET', params: {} }
+                    }),
+                    loanClassificationConfigResource: defineResource(apiVer + "/loanclassification/countries/:configId", { configId: '@configId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true, url: baseUrl + apiVer + '/loanclassification/countries' },
+                        get: { method: 'GET', params: {} },
+                        template: { method: 'GET', params: {}, url: baseUrl + apiVer + '/loanclassification/countries/template' },
+                        save: { method: 'POST', params: {}, url: baseUrl + apiVer + '/loanclassification/countries' },
+                        update: { method: 'PUT', params: {} },
+                        delete: { method: 'DELETE', params: {} }
+                    }),
+                    loanClassificationCodesResource: defineResource(apiVer + "/loanclassification/codes", {}, {
+                        getAll: { method: 'GET', params: {}, isArray: true }
+                    }),
+                    loanClassificationSummaryResource: defineResource(apiVer + "/loanclassification/summary", {}, {
+                        get: { method: 'GET', params: {}, isArray: true }
+                    }),
+                    loanClassificationResource: defineResource(apiVer + "/loans/:loanId/classification", { loanId: '@loanId' }, {
+                        get: { method: 'GET', params: {} },
+                        override: { method: 'POST', params: {}, url: baseUrl + apiVer + '/loans/:loanId/classification/override' }
+                    }),
+                    loanClassificationAuditResource: defineResource(apiVer + "/loans/:loanId/classification/audit", { loanId: '@loanId' }, {
+                        getAll: { method: 'GET', params: {}, isArray: true }
+                    })
                 };
             }];
         }

@@ -97,6 +97,12 @@
             .when('/viewclient/:id', {
                 templateUrl: 'views/clients/viewclient.html'
             })
+            .when('/partnerclientassignment/:id', {
+                templateUrl: 'views/organization/partnerclientassignment.html'
+            })
+            .when('/partnerclienthistory/:id', {
+                templateUrl: 'views/organization/partnerclienthistory.html'
+            })
             .when('/viewclient/:id/addcharge', {
                 templateUrl: 'views/clients/addnewclientcharge.html'
             })
@@ -227,13 +233,19 @@
                 templateUrl: 'views/loans/editloancollateral.html'
             })
             .when('/loan/:id/viewcollateral/:collateralId', {
-                templateUrl: 'views/loans/viewloancollateraldata.html'
+                templateUrl: 'views/loans/viewloancollateral.html'
             })
             .when('/loan/:loanId/viewcharge/:id', {
                 templateUrl: 'views/loans/viewloancharge.html'
             })
             .when('/loan/:loanId/editcharge/:id', {
                 templateUrl: 'views/loans/editloancharge.html'
+            })
+            .when('/loan/:loanId/adjustinsurancecharge/:chargeId', {
+                templateUrl: 'views/loans/adjustloaninsurancecharge.html'
+            })
+            .when('/loan/:loanId/historicalpenaltywaiver/:chargeId', {
+                templateUrl: 'views/loans/historicalpenaltywaiver.html'
             })
             .when('/assignloanofficer/:id', {
                 templateUrl: 'views/loans/assignloanofficer.html'
@@ -395,8 +407,20 @@
             .when('/edituser/:id', {
                 templateUrl: 'views/administration/edituser.html'
             })
+            .when('/users/:id/edit', {
+                templateUrl: 'views/administration/edituser.html'
+            })
+            .when('/users/:id', {
+                templateUrl: 'views/administration/edituser.html'
+            })
             .when('/employees', {
                 templateUrl: 'views/organization/employees.html'
+            })
+            .when('/suppliers', {
+                templateUrl: 'views/organization/suppliers.html'
+            })
+            .when('/viewsupplier/:id', {
+                templateUrl: 'views/organization/viewsupplier.html'
             })
             .when('/viewemployee/:id', {
                 templateUrl: 'views/organization/viewemployee.html'
@@ -478,6 +502,15 @@
             })
             .when('/viewprovisioningjournalentry/:entryId',{
                 templateUrl: 'views/accounting/provisioning/ViewProvisioningJournalEntries.html'
+            })
+            .when('/viewprovisionjournals',{
+                templateUrl: 'views/accounting/provisioning/ViewProvisionJournals.html'
+            })
+            .when('/viewprovisionjournals/:entryId',{
+                templateUrl: 'views/accounting/provisioning/ViewProvisionJournals.html'
+            })
+            .when('/viewprovisionjournal/:journalId',{
+                templateUrl: 'views/accounting/provisioning/ViewProvisionJournal.html'
             })
             .when('/viewcode/:id', {
                 templateUrl: 'views/system/viewcode.html'
@@ -589,6 +622,15 @@
             })
             .when('/editPaymentType/:id', {
                 templateUrl: 'views/organization/editpaymenttype.html'
+            })
+            .when('/externalorganizationmappings', {
+                templateUrl: 'views/organization/externalorganizationmappings.html'
+            })
+            .when('/createexternalorganizationmapping', {
+                templateUrl: 'views/organization/createexternalorganizationmapping.html'
+            })
+            .when('/editexternalorganizationmapping/:id', {
+                templateUrl: 'views/organization/editexternalorganizationmapping.html'
             })
             .when('/reports/:type', {
                 templateUrl: 'views/reports/view_reports.html'
@@ -839,8 +881,29 @@
             .when('/addproductmix', {
                 templateUrl: 'views/products/productmix/addproductmix.html'
             })
+            .when('/excessrefunds', {
+                templateUrl: 'views/loans/excessrefund/list.html'
+            })
+            .when('/excessrefunds/create', {
+                templateUrl: 'views/loans/excessrefund/wizard.html'
+            })
+            .when('/excessrefunds/bulk', {
+                templateUrl: 'views/loans/excessrefund/bulk.html'
+            })
+            .when('/excessrefunds/:refundId', {
+                templateUrl: 'views/loans/excessrefund/detail.html'
+            })
             .when('/bulkloan', {
                 templateUrl: 'views/organization/bulkloan.html'
+            })
+            .when('/bulkreschedule', {
+                templateUrl: 'views/organization/bulkreschedulelist.html'
+            })
+            .when('/bulkreschedule/create', {
+                templateUrl: 'views/organization/bulkreschedulecreate.html'
+            })
+            .when('/bulkreschedule/:executionId', {
+                templateUrl: 'views/organization/bulkrescheduledetail.html'
             })
             .when('/audit', {
                 templateUrl: 'views/system/audit.html'
@@ -968,14 +1031,44 @@
             .when('/viewallprovisionings', {
                 templateUrl: 'views/organization/provisioning/ViewAllProvisioningCriteria.html'
             })
+            .when('/viewallprovisioningcategories', {
+                templateUrl: 'views/organization/provisioning/ViewAllProvisioningCategories.html'
+            })
             .when('/createprovisioningcriteria', {
                 templateUrl: 'views/organization/provisioning/CreateProvisioningCriteria.html'
+            })
+            .when('/createprovisioningcategory', {
+                templateUrl: 'views/organization/provisioning/CreateProvisioningCategory.html'
             })
             .when('/viewprovisioningcriteria/:criteriaId', {
                 templateUrl: 'views/organization/provisioning/ViewProvisioningCriteria.html'
             })
+            .when('/viewprovisioningcriteria/:criteriaId/versions', {
+                templateUrl: 'views/organization/provisioning/ViewProvisioningCriteriaVersionHistory.html'
+            })
+            .when('/viewprovisioningcriteria/:criteriaId/versions/:versionId', {
+                templateUrl: 'views/organization/provisioning/ViewProvisioningCriteriaVersion.html'
+            })
             .when('/editprovisioningcriteria/:criteriaId', {
                 templateUrl: 'views/organization/provisioning/EditProvisioningCriteria.html'
+            })
+            .when('/editprovisioningcategory/:categoryId', {
+                templateUrl: 'views/organization/provisioning/EditProvisioningCategory.html'
+            })
+            .when('/loanclassification', {
+                templateUrl: 'views/organization/loanclassification/ViewLoanClassificationConfigs.html'
+            })
+            .when('/createloanclassification', {
+                templateUrl: 'views/organization/loanclassification/CreateLoanClassificationConfig.html'
+            })
+            .when('/viewloanclassification/:configId', {
+                templateUrl: 'views/organization/loanclassification/ViewLoanClassificationConfig.html'
+            })
+            .when('/editloanclassification/:configId', {
+                templateUrl: 'views/organization/loanclassification/EditLoanClassificationConfig.html'
+            })
+            .when('/loanclassificationsummary', {
+                templateUrl: 'views/organization/loanclassification/LoanClassificationSummary.html'
             })
             .when('/taxconfiguration',{
                 templateUrl: 'views/products/tax/TaxConfigurations.html'
@@ -1057,6 +1150,39 @@
             })
             .when('/editsmscampaign/:campaignId', {
                 templateUrl: 'views/organization/smscampaigns/editsmscampaign.html'
+            })
+            .when('/whatsappcampaigns', {
+                templateUrl: 'views/organization/whatsappcampaigns/whatsappcampaigns.html'
+            })
+            .when('/createwhatsappcampaign', {
+                templateUrl: 'views/organization/whatsappcampaigns/createwhatsappcampaign.html'
+            })
+            .when('/viewwhatsappcampaign/:campaignId', {
+                templateUrl: 'views/organization/whatsappcampaigns/viewwhatsappcampaign.html'
+            })
+            .when('/editwhatsappcampaign/:campaignId', {
+                templateUrl: 'views/organization/whatsappcampaigns/editwhatsappcampaign.html'
+            })
+            .when('/africastalking', {
+                templateUrl: 'views/organization/africastalking/africastalking.html'
+            })
+            .when('/createwhatsappmessage', {
+                templateUrl: 'views/organization/africastalking/createwhatsappmessage.html'
+            })
+            .when('/createvoicecall', {
+                templateUrl: 'views/organization/africastalking/createvoicecall.html'
+            })
+            .when('/viewcommunication/:messageId', {
+                templateUrl: 'views/organization/africastalking/viewcommunication.html'
+            })
+            .when('/viewvoicecall/:callId', {
+                templateUrl: 'views/organization/africastalking/viewvoicecall.html'
+            })
+            .when('/viewvoicecallback/:callbackId', {
+                templateUrl: 'views/organization/africastalking/viewvoicecallback.html'
+            })
+            .when('/viewwhatsappticket/:ticketId', {
+                templateUrl: 'views/organization/africastalking/viewwhatsappticket.html'
             })
             .when('/entitydatatablechecks', {
                 templateUrl: 'views/organization/entitydatatablechecks/entitydatatablechecks.html'
@@ -1220,6 +1346,9 @@
             .when('/crbloggerhub', {
                 templateUrl: 'views/reports/crb-logger-hub.html'
             })
+            .when('/kivaloggerhub', {
+                templateUrl: 'views/reports/kiva-logger-hub.html'
+            })
             .when('/addbusinessdetail/:clientId', {
                 templateUrl: 'views/clients/addClientBusinessDetail.html'
              })
@@ -1232,14 +1361,26 @@
              .when('/loanApprovalMatrix', {
                  templateUrl: 'views/administration/loanApprovalMatrix.html'
              })
+              .when('/loanApprovalMatrixDynamic', {
+                  templateUrl: 'views/administration/loanApprovalMatrixDynamic.html'
+              })
               .when('/viewLoanApprovalMatrix', {
                   templateUrl: 'views/administration/viewLoanApprovalMatrix.html'
+              })
+              .when('/viewLoanApprovalMatrixDynamic', {
+                  templateUrl: 'views/administration/viewLoanApprovalMatrixDynamic.html'
               })
               .when('/viewLoanApprovalMatrixDetails/:approvalMatrixId', {
                     templateUrl: 'views/administration/ViewLoanApprovalMatrixDetails.html'
               })
+              .when('/viewLoanApprovalMatrixDetailsDynamic/:approvalMatrixId', {
+                    templateUrl: 'views/administration/ViewLoanApprovalMatrixDetailsDynamic.html'
+              })
               .when('/updateLoanApprovalMatrix/:approvalMatrixId', {
                    templateUrl: 'views/administration/updateLoanApprovalMatrix.html'
+              })
+              .when('/updateLoanApprovalMatrixDynamic/:approvalMatrixId', {
+                   templateUrl: 'views/administration/updateLoanApprovalMatrixDynamic.html'
               })
             .otherwise({
                 templateUrl: "views/errors/404.html"

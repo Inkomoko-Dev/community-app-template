@@ -21,8 +21,9 @@
                 });
             };
             var UpdatePasswordCtrl = function ($scope, $uibModalInstance, userId) {
+                $scope.formData = {};
                 $scope.save = function () {
-                    resourceFactory.userListResource.update({'userId': userId}, this.formData, function (data) {
+                    resourceFactory.userListResource.update({'userId': userId}, $scope.formData, function (data) {
                         $uibModalInstance.close('modal');
                         if (data.resourceId == userId) {
                             scope.logout();

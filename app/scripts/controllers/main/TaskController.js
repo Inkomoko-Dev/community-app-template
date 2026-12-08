@@ -8,6 +8,8 @@
             scope.formData = {};
             scope.loanTemplate = {};
             scope.loanDisbursalTemplate = {};
+            scope.disbursementApprovalSelected = {}; // id => true/false
+            scope.disbursementApprovalTemplate = {}; // id => loan object
             scope.date = {};
             scope.checkData = [];
             scope.isCollapsed = true;
@@ -16,99 +18,118 @@
             //this value will be changed within each specific tab
             scope.requestIdentifier = "loanId";
             scope.isExtendLoanLifeCycleConfig = false;
+            scope.pendingHistoricalCorrections = [];
+
+            // CGLT-656: historical penalty waivers held for approval. Loaded on tab select rather than up front,
+            // matching the other queues on this screen.
+            scope.getPendingHistoricalCorrections = function () {
+                resourceFactory.historicalPenaltyWaiverResource.getAll({}, function (data) {
+                    scope.pendingHistoricalCorrections = data || [];
+                });
+            };
+
+            scope.approveHistoricalCorrection = function (waiver) {
+                resourceFactory.historicalPenaltyWaiverResource.approve({ waiverId: waiver.id }, {}, function () {
+                    scope.getPendingHistoricalCorrections();
+                });
+            };
+
+            scope.rejectHistoricalCorrection = function (waiver) {
+                var reason = window.prompt('Reason for rejecting this historical penalty waiver');
+                if (!reason) {
+                    return;
+                }
+                resourceFactory.historicalPenaltyWaiverResource.reject({ waiverId: waiver.id }, { reason: reason }, function () {
+                    scope.getPendingHistoricalCorrections();
+                });
+            };
 
             scope.itemsPerPage = 15;
 
             scope.loanRescheduleData = [];
             scope.checkForBulkLoanRescheduleApprovalData = [];
-            scope.rescheduleData = function(){
-              resourceFactory.loanRescheduleResource.getAll({command:'pending'}, function (data) {
-                scope.loanRescheduleData = data;
-              });
+            scope.rescheduleData = function () {
+                resourceFactory.loanRescheduleResource.getAll({command: 'pending'}, function (data) {
+                    scope.loanRescheduleData = data;
+                });
             };
             scope.rescheduleData();
-            resourceFactory.configurationResourceByName.get({name:'Add-More-Stages-To-A-Loan-Life-Cycle'},function (data) {
+            resourceFactory.configurationResourceByName.get({name: 'Add-More-Stages-To-A-Loan-Life-Cycle'}, function (data) {
                 scope.isExtendLoanLifeCycleConfig = data.enabled;
             });
 
+            // Fetch configured IC Review Levels from backend
+            scope.configuredIcLevels = {};
+            scope.activeIcReviewLevels = [];
+
+            // Initialize empty data arrays for all possible IC Review Levels (1-10)
+            // These will be populated only for configured levels
+            var levelNames = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+            levelNames.forEach(function(name) {
+                scope['loanPendingIcReviewLevel' + name + 'Data'] = [];
+            });
+
+            resourceFactory.getApprovalMatrixEngineTemplateResource.get(function (data) {
+                if (data && data.activeIcReviewLevels) {
+                    scope.activeIcReviewLevels = data.activeIcReviewLevels;
+
+                    // Process each configured level from backend
+                    data.activeIcReviewLevels.forEach(function(level) {
+                        // Create a map for quick lookup
+                        scope.configuredIcLevels[level.levelNumber] = level;
+
+                        // Get level name from levelNumber (1 -> 'One', 2 -> 'Two', etc.)
+                        var levelName = levelNames[level.levelNumber - 1];
+                        if (!levelName) return;
+
+                        var dataKey = 'loanPendingIcReviewLevel' + levelName + 'Data';
+
+                        // Fetch pending loans for this level using state value from backend
+                        var stateValue = level.stateValue || level.decisionState || level.loanDecisionState;
+                        if (stateValue) {
+                            resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({
+                                nextLoanDecisionState: String(stateValue)
+                            }, function (loansData) {
+                                scope[dataKey] = loansData;
+                            });
+                        }
+                    });
+                }
+            });
+
+            // Helper function to check if an IC level is configured
+            scope.isIcLevelConfigured = function(levelNumber) {
+                return scope.configuredIcLevels[levelNumber] !== undefined;
+            };
+
             //Review Application
-             scope.loanPendingReviewApplicationData = [];
-             scope.getLoanPendingReviewApplication = function(){
-                     var nextLoanDecisionStateValue = '100'; //100 will be interpreted as null in Backend
-                      resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState:nextLoanDecisionStateValue}, function (data) {
-                        scope.loanPendingReviewApplicationData = data;
-                      });
-                    };
+            scope.loanPendingReviewApplicationData = [];
+            scope.getLoanPendingReviewApplication = function () {
+                var nextLoanDecisionStateValue = '100'; //100 will be interpreted as null in Backend
+                resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState: nextLoanDecisionStateValue}, function (data) {
+                    scope.loanPendingReviewApplicationData = data;
+                });
+            };
             scope.getLoanPendingReviewApplication();
 
             //Due Diligence
             scope.loanPendingDueDiligenceData = [];
-            scope.getLoanPendingDueDiligence = function(){
-                     var nextLoanDecisionStateValue = '1000';
-                      resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState:nextLoanDecisionStateValue}, function (data) {
-                        scope.loanPendingDueDiligenceData = data;
-                      });
-                    };
+            scope.getLoanPendingDueDiligence = function () {
+                var nextLoanDecisionStateValue = '1000';
+                resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState: nextLoanDecisionStateValue}, function (data) {
+                    scope.loanPendingDueDiligenceData = data;
+                });
+            };
             scope.getLoanPendingDueDiligence();
-
-            //IC Review Level One
-            scope.loanPendingIcReviewLevelOneData = [];
-            scope.getLoanPendingIcReviewLevelOne = function(){
-                     var nextLoanDecisionStateValue = '1200';
-                      resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState:nextLoanDecisionStateValue}, function (data) {
-                        scope.loanPendingIcReviewLevelOneData = data;
-                      });
-                    };
-            scope.getLoanPendingIcReviewLevelOne();
-
-            //IC Review Level Two
-            scope.loanPendingIcReviewLevelTwoData = [];
-            scope.getLoanPendingIcReviewLevelTwo = function(){
-                     var nextLoanDecisionStateValue = '1500';
-                      resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState:nextLoanDecisionStateValue}, function (data) {
-                        scope.loanPendingIcReviewLevelTwoData = data;
-                      });
-                    };
-            scope.getLoanPendingIcReviewLevelTwo();
-
-            //IC Review Level Three
-            scope.loanPendingIcReviewLevelThreeData = [];
-            scope.getLoanPendingIcReviewLevelThree = function(){
-                     var nextLoanDecisionStateValue = '1600';
-                      resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState:nextLoanDecisionStateValue}, function (data) {
-                        scope.loanPendingIcReviewLevelThreeData = data;
-                      });
-                    };
-            scope.getLoanPendingIcReviewLevelThree();
-
-            //IC Review Level Four
-            scope.loanPendingIcReviewLevelFourData = [];
-            scope.getLoanPendingIcReviewLevelFour = function(){
-                     var nextLoanDecisionStateValue = '1700';
-                      resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState:nextLoanDecisionStateValue}, function (data) {
-                        scope.loanPendingIcReviewLevelFourData = data;
-                      });
-                    };
-            scope.getLoanPendingIcReviewLevelFour();
-
-            //IC Review Level Five
-            scope.loanPendingIcReviewLevelFiveData = [];
-            scope.getLoanPendingIcReviewLevelFive = function(){
-                     var nextLoanDecisionStateValue = '1800';
-                      resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState:nextLoanDecisionStateValue}, function (data) {
-                        scope.loanPendingIcReviewLevelFiveData = data;
-                      });
-                    };
-            scope.getLoanPendingIcReviewLevelFive();
 
             //Prepare And Sign Contract
             scope.loanPendingPrepareAndSignContractData = [];
-            scope.getLoanPendingPrepareAndSignContract = function(){
-                     var nextLoanDecisionStateValue = '1900';
-                      resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState:nextLoanDecisionStateValue}, function (data) {
-                        scope.loanPendingPrepareAndSignContractData = data;
-                      });
-                    };
+            scope.getLoanPendingPrepareAndSignContract = function () {
+                var nextLoanDecisionStateValue = '1900';
+                resourceFactory.getAllLoansPendingDecisionEngineResource.getAll({nextLoanDecisionState: nextLoanDecisionStateValue}, function (data) {
+                    scope.loanPendingPrepareAndSignContractData = data;
+                });
+            };
             scope.getLoanPendingPrepareAndSignContract();
 
 
@@ -122,90 +143,84 @@
                 scope.userTypeahead = true;
                 scope.formData.user = item.id;
             };
-            scope.checkerInboxAllCheckBoxesClicked = function() {
-                var newValue = !scope.checkerInboxAllCheckBoxesMet();
-                if(!angular.isUndefined(scope.searchData)) {
-                    for (var i = scope.searchData.length - 1; i >= 0; i--) {
-                        scope.checkData[scope.searchData[i].id] = newValue;
-                    };
-                }
-            }
-            scope.checkerInboxAllCheckBoxesMet = function() {
-                var checkBoxesMet = 0;
-                if(!angular.isUndefined(scope.searchData)) {
-                    _.each(scope.searchData, function(data) {
-                        if(_.has(scope.checkData, data.id)) {
-                            if(scope.checkData[data.id] == true) {
-                                checkBoxesMet++;
-                            }
-                        }
-                    });
-                    return (checkBoxesMet===scope.searchData.length);
-                }
-            }
-            scope.clientApprovalAllCheckBoxesClicked = function(officeName) {
-                var newValue = !scope.clientApprovalAllCheckBoxesMet(officeName);
-                if(!angular.isUndefined(scope.groupedClients[officeName])) {
-                    for (var i = scope.groupedClients[officeName].length - 1; i >= 0; i--) {
-                        scope.approveData[scope.groupedClients[officeName][i].id] = newValue;
-                    };
-                }
-            }
-            scope.clientApprovalAllCheckBoxesMet = function(officeName) {
-                var checkBoxesMet = 0;
-                if(!angular.isUndefined(scope.groupedClients[officeName])) {
-                    _.each(scope.groupedClients[officeName], function(data) {
-                        if(_.has(scope.approveData, data.id)) {
-                            if(scope.approveData[data.id] == true) {
-                                checkBoxesMet++;
-                            }
-                        }
-                    });
-                    return (checkBoxesMet===scope.groupedClients[officeName].length);
-                }
-            }
+
+            // Toggle all checkboxes in a collection
+            scope.toggleAllCheckboxes = function(collection, template) {
+                const allChecked = scope.allCheckboxesMet(collection, template);
+                angular.forEach(collection, function(item) {
+                    template[item.id] = !allChecked;
+                });
+            };
+
+            // Check if all checkboxes in a collection are checked
+            scope.allCheckboxesMet = function(collection, template) {
+                if (!collection) {return false;}
+                return collection.every(item => template[item.id] === true);
+            };
+
+            // For loans awaiting approval (grouped by office)
             scope.loanApprovalAllCheckBoxesClicked = function(office) {
-                var newValue = !scope.loanApprovalAllCheckBoxesMet(office);
-                if(!angular.isUndefined(scope.offices)) {
-                    for (var i = office.loans.length - 1; i >= 0; i--) {
-                        scope.loanTemplate[office.loans[i].id] = newValue;
-                    };
-                }
-            }
+                if (!office || !office.loans) { return; }
+                scope.toggleAllCheckboxes(office.loans, scope.loanTemplate);
+            };
+
             scope.loanApprovalAllCheckBoxesMet = function(office) {
-                var checkBoxesMet = 0;
-                if(!angular.isUndefined(scope.offices)) {
-                    _.each(office.loans, function(data) {
-                        if(_.has(scope.loanTemplate, data.id)) {
-                            if(scope.loanTemplate[data.id] == true) {
-                                checkBoxesMet++;
-                            }
-                        }
-                    });
-                    return (checkBoxesMet===office.loans.length);
-                }
-            }
-            scope.loanDisbursalAllCheckBoxesClicked = function() {
-                var newValue = !scope.loanDisbursalAllCheckBoxesMet();
-                if(!angular.isUndefined(scope.loans)) {
-                    for (var i = scope.loans.length - 1; i >= 0; i--) {
-                        scope.loanDisbursalTemplate[scope.loans[i].id] = newValue;
-                    };
-                }
-            }
-            scope.loanDisbursalAllCheckBoxesMet = function() {
-                var checkBoxesMet = 0;
-                if(!angular.isUndefined(scope.loans)) {
-                    _.each(scope.loans, function(data) {
-                        if(_.has(scope.loanDisbursalTemplate, data.id)) {
-                            if(scope.loanDisbursalTemplate[data.id] == true) {
-                                checkBoxesMet++;
-                            }
-                        }
-                    });
-                    return (checkBoxesMet===scope.loans.length);
-                }
-            }
+                if (!office || !office.loans) { return false; }
+                return scope.allCheckboxesMet(office.loans, scope.loanTemplate);
+            };
+
+            // Helper function to get IC Review Level data by level name
+            scope.getIcReviewLevelData = function(levelName) {
+                return scope['loanPendingIcReviewLevel' + levelName + 'Data'] || [];
+            };
+
+            // For loan disbursal
+            scope.loanDisbursalAllCheckBoxesClicked = function(office) {
+                scope.toggleAllCheckboxes(office.awaitingDisbursalLoans, scope.loanDisbursalTemplate);
+            };
+
+            scope.loanDisbursalAllCheckBoxesMet = function(office) {
+                return scope.allCheckboxesMet(office.awaitingDisbursalLoans, scope.loanDisbursalTemplate);
+            };
+
+            // For loan disbursement approval
+            scope.disbursementApprovalAllCheckBoxesClicked = function(office) {
+                scope.toggleAllCheckboxes(office.disbursementLoans, scope.disbursementApprovalSelected);
+            };
+
+            scope.disbursementApprovalAllCheckBoxesMet = function(office) {
+                scope.allCheckboxesMet(office.disbursementLoans, scope.disbursementApprovalSelected);
+            };
+
+            // For client approvals
+            scope.clientApprovalAllCheckBoxesClicked = function(officeName) {
+                scope.toggleAllCheckboxes(scope.groupedClients[officeName], scope.approveData);
+            };
+
+            scope.clientApprovalAllCheckBoxesMet = function(officeName) {
+                return scope.allCheckboxesMet(scope.groupedClients[officeName], scope.approveData);
+            };
+
+            // For checker inbox
+            scope.checkerInboxAllCheckBoxesClicked = function() {
+                scope.toggleAllCheckboxes(scope.searchData, scope.checkData);
+            };
+
+            scope.checkerInboxAllCheckBoxesMet = function() {
+                return scope.allCheckboxesMet(scope.searchData, scope.checkData);
+            };
+
+            // For bulk loan reschedule
+            scope.checkerInboxAllCheckBoxesClickedForBulkLoanRescheduleApproval = function() {
+                scope.toggleAllCheckboxes(scope.loanRescheduleData, scope.checkForBulkLoanRescheduleApprovalData);
+            };
+
+            scope.checkerInboxAllCheckBoxesMetForBulkLoanRescheduleApproval = function() {
+                return scope.allCheckboxesMet(scope.loanRescheduleData, scope.checkForBulkLoanRescheduleApprovalData);
+            };
+
+
+
             scope.approveOrRejectChecker = function (action) {
                 if (scope.checkData) {
                     $uibModal.open({
@@ -233,7 +248,10 @@
                     _.each(scope.checkData, function (value, key) {
                         if (value == true) {
 
-                            resourceFactory.checkerInboxResource.save({templateResource: key, command: action}, {note: $scope.note}, function (data) {
+                            resourceFactory.checkerInboxResource.save({
+                                templateResource: key,
+                                command: action
+                            }, {note: $scope.note}, function (data) {
                                 approveCount++;
                                 if (approveCount == totalApprove) {
                                     scope.search();
@@ -310,7 +328,7 @@
                 }
             };
 
-            $('#mifos-reskin-ui-container').on('scroll',function () {
+            $('#mifos-reskin-ui-container').on('scroll', function () {
                 if ($(this).scrollTop() > 100) {
                     $('.head-affix').css({
                         position: "fixed",
@@ -349,14 +367,16 @@
                     var reqId = 1;
                     _.each(items, function (value, key) {
                         if (value == true) {
-                            scope.batchRequests.push({requestId: reqId++, relativeUrl: "clients/"+key+"?command=activate",
-                            method: "POST", body: JSON.stringify(activate)});
+                            scope.batchRequests.push({
+                                requestId: reqId++, relativeUrl: "clients/" + key + "?command=activate",
+                                method: "POST", body: JSON.stringify(activate)
+                            });
                         }
                     });
 
                     resourceFactory.batchResource.post(scope.batchRequests, function (data) {
-                        for(var i = 0; i < data.length; i++) {
-                            if(data[i].statusCode = '200') {
+                        for (var i = 0; i < data.length; i++) {
+                            if (data[i].statusCode = '200') {
                                 clientCount++;
                                 if (clientCount == totalClient) {
                                     route.reload();
@@ -383,43 +403,112 @@
             };
 
             resourceFactory.officeResource.getAllOffices(function (data) {
-                scope.offices = data;
-                for (var i in data) {
-                    data[i].loans = [];
-                    idToNodeMap[data[i].id] = data[i];
-                }
-                scope.loanResource = function () {
-                    resourceFactory.loanResource.getAllLoans({limit: '2000', sqlSearch: 'l.loan_status_id in (100,200)'}, function (loanData) {
-                        scope.loans = loanData.pageItems;
-                        for (var i in scope.loans) {
-                            if (scope.loans[i].status.pendingApproval) {
-                                var tempOffice = undefined;
-                                if (scope.loans[i].clientOfficeId) {
-                                    tempOffice = idToNodeMap[scope.loans[i].clientOfficeId];
-                                    tempOffice.loans.push(scope.loans[i]);
-                                } else {
-                                    if (scope.loans[i].group) {
-                                        tempOffice = idToNodeMap[scope.loans[i].group.officeId];
-                                        tempOffice.loans.push(scope.loans[i]);
-                                    }
-                                }
-                            }
+                const idToNodeMap = {};
+                scope.offices = data.map(office => {
+                    office.loans = [];
+                    office.awaitingDisbursalLoans = [];
+                    office.disbursementLoans = [];
+                    idToNodeMap[office.id] = office;
+                    return office;
+                });
+
+                function placeLoansOnTabs(loans) {
+                    scope.offices.forEach(office => {
+                        office.loans.length = 0;
+                        office.awaitingDisbursalLoans.length = 0;
+                        office.disbursementLoans.length = 0;
+                    });
+
+                    loans.forEach(loan => {
+                        let office = null;
+
+                        if (loan.clientOfficeId) {
+                            office = idToNodeMap[loan.clientOfficeId];
+                        } else if (loan.group && loan.group.officeId) {
+                            office = idToNodeMap[loan.group.officeId];
                         }
 
-                        var finalArray = [];
-                        for (var i in scope.offices) {
-                            if (scope.offices[i].loans && scope.offices[i].loans.length > 0) {
-                                finalArray.push(scope.offices[i]);
-                            }
+                        if (!office) {return;}
+
+                        // Awaiting Disbursal: status 200, no substatus
+                        if (loan.status.id === 200 && (!loan.subStatus || !loan.subStatus.id)) {
+                            office.awaitingDisbursalLoans.push(loan);
                         }
-                        scope.offices = finalArray;
+
+                        // Disbursement Approval: status 200, substatus 300
+                        else if (loan.status.id === 200 && loan.subStatus && loan.subStatus.id === 300) {
+                            office.disbursementLoans.push(loan);
+                            scope.disbursementApprovalTemplate[loan.id] = loan;
+                        }
+
+                        // Pending Approval: the status 100 query is already limited to decision state 1900.
+                        else if (loan.status.id === 100) {
+                            office.loans.push(loan);
+                        }
+                    });
+
+                    scope.offices.forEach(office => {
+                        office.totalLoanAmount = office.loans.reduce((sum, l) => sum + (l.principal || 0), 0);
+                        office.totalAwaitingDisbursal = office.awaitingDisbursalLoans.reduce((sum, l) => sum + (l.principal || 0), 0);
+                        office.totalDisbursementNet = office.disbursementLoans.reduce(
+                            (sum, l) => sum + (l.expectedNetDisbursalAmount || l.principal || 0), 0
+                        );
+                    });
+
+                    scope.grandTotalDisbursementNet = scope.offices.reduce(
+                        (sum, o) => sum + (o.totalDisbursementNet || 0), 0
+                    );
+
+                    scope.offices = scope.offices.filter(o =>
+                        (o.loans && o.loans.length) ||
+                        (o.awaitingDisbursalLoans && o.awaitingDisbursalLoans.length) ||
+                        (o.disbursementLoans && o.disbursementLoans.length)
+                    );
+                }
+
+                scope.loanResource = function () {
+                    var searches = [
+                        'l.loan_status_id = 200 AND l.loan_sub_status_id IS NULL',
+                        'l.loan_status_id = 200 AND l.loan_sub_status_id = 300',
+                        'l.loan_status_id = 100 AND l.loan_decision_state = 1900'
+                    ];
+                    var pageSize = 200;
+                    var loans = [];
+                    var pending = searches.length;
+
+                    function finishSearch() {
+                        pending--;
+                        if (pending === 0) {
+                            placeLoansOnTabs(loans);
+                        }
+                    }
+
+                    function fetchPage(sqlSearch, offset) {
+                        resourceFactory.loanResource.getAllLoans({
+                            limit: pageSize,
+                            offset: offset,
+                            sqlSearch: sqlSearch
+                        }, function (loanData) {
+                            var pageItems = loanData.pageItems || [];
+                            loans = loans.concat(pageItems);
+                            if (pageItems.length === pageSize) {
+                                fetchPage(sqlSearch, offset + pageSize);
+                                return;
+                            }
+                            finishSearch();
+                        }, finishSearch);
+                    }
+
+                    searches.forEach(function (sqlSearch) {
+                        fetchPage(sqlSearch, 0);
                     });
                 };
+
                 scope.loanResource();
             });
 
 
-            resourceFactory.clientResource.getAllClients({limit:50, status: 'pending'}, function (data) {
+            resourceFactory.clientResource.getAllClients({limit: 50, status: 'pending'}, function (data) {
                 scope.groupedClients = _.groupBy(data.pageItems, "officeName");
             });
 
@@ -431,32 +520,26 @@
                 if (scope.formData.action) {
                     params.actionName = scope.formData.action;
                 }
-                ;
 
                 if (scope.formData.entity) {
                     params.entityName = scope.formData.entity;
                 }
-                ;
 
                 if (scope.formData.resourceId) {
                     params.resourceId = scope.formData.resourceId;
                 }
-                ;
 
                 if (scope.formData.user) {
                     params.makerId = scope.formData.user;
                 }
-                ;
 
                 if (scope.date.from) {
                     params.makerDateTimeFrom = reqFromDate;
                 }
-                ;
 
                 if (scope.date.to) {
                     params.makerDateTimeto = reqToDate;
                 }
-                ;
                 resourceFactory.checkerInboxResource.search(params, function (data) {
                     scope.searchData = data;
                     if (scope.userTypeahead) {
@@ -467,192 +550,280 @@
                 });
             };
 
-            scope.approveLoan = function () {
-                if (scope.loanTemplate) {
-                    $uibModal.open({
-                        templateUrl: 'approveloan.html',
-                        controller: ApproveLoanCtrl
-                    });
-                }
-            };
 
-            var ApproveLoanCtrl = function ($scope, $uibModalInstance) {
-                $scope.approve = function () {
-                    scope.bulkApproval();
-                    route.reload();
-                    $uibModalInstance.close('approve');
-                };
-                $scope.cancel = function () {
-                    $uibModalInstance.dismiss('cancel');
-                };
+            // ========================
+            // 🔁 Generic Bulk Executor
+            // ========================
+            function backendBankDisbursementFailureMessage(item) {
+                try {
+                    var responseBody = item && item.body ? JSON.parse(item.body) : {};
+                    var backendError = responseBody.errors && responseBody.errors.length
+                        ? responseBody.errors[0]
+                        : responseBody;
+                    return backendError.defaultUserMessage || 'The disbursement could not be sent. Please contact support.';
+                } catch (ignore) {
+                    // The raw response remains available in backend logs; it is deliberately not shown here.
+                    return 'The disbursement could not be sent. Please contact support.';
+                }
             }
 
-            scope.bulkApproval = function () {
-                scope.formData.approvedOnDate = dateFilter(new Date(), scope.df);
-                scope.formData.dateFormat = scope.df;
-                scope.formData.locale = scope.optlang.code;
-                var selectedAccounts = 0;
-                var approvedAccounts = 0;
-                _.each(scope.loanTemplate, function (value, key) {
-                    if (value == true) {
-                        selectedAccounts++;
-                    }
-                });
-
-                scope.batchRequests = [];
-                scope.requestIdentifier = "loanId";
-
-                var reqId = 1;
-                _.each(scope.loanTemplate, function (value, key) {
-                    if (value == true) {
-                        scope.batchRequests.push({requestId: reqId++, relativeUrl: "loans/"+key+"?command=approve",
-                        method: "POST", body: JSON.stringify(scope.formData)});
-                    }
-                });
-
-                resourceFactory.batchResource.post(scope.batchRequests, function (data) {
-                    for(var i = 0; i < data.length; i++) {
-                        if(data[i].statusCode = '200') {
-                            approvedAccounts++;
-                            data[i].body = JSON.parse(data[i].body);
-                            scope.loanTemplate[data[i].body.loanId] = false;
-                            if (selectedAccounts == approvedAccounts) {
-                                scope.loanResource();
-                            }
-                        }
-
-                    }
-                });
-            };
-
-            scope.disburseLoan = function () {
-                if (scope.loanDisbursalTemplate) {
-                    $uibModal.open({
-                        templateUrl: 'disburseloan.html',
-                        controller: DisburseLoanCtrl
-                    });
+            scope.bulkBatchExecutor = function ({
+                                                    template,
+                                                    command,
+                                                    extraBody = {},
+                                                    extraBodyBuilder = null,
+                                                    successMessage,
+                                                    failureMessage,
+                                                    isBankDisbursement = false,
+                                                    getUrl // optional function(loanId) => string
+                                                }) {
+                const selectedIds = Object.keys(template).filter(id => template[id]);
+                if (selectedIds.length === 0) {
+                    (scope.$root.presentUserErrors || function (errors) {
+                        scope.$root.errorStatus = null;
+                        scope.$root.errorDetails = errors;
+                    })([{
+                        code: 'error.msg.bulk.none.selected',
+                        message: 'No items selected for this action.'
+                    }], null);
+                    return;
                 }
-            };
 
-            var DisburseLoanCtrl = function ($scope, $uibModalInstance) {
-                $scope.disburse = function () {
-                    scope.bulkDisbursal();
-                    route.reload();
-                    $uibModalInstance.close('disburse');
-                };
-                $scope.cancel = function () {
-                    $uibModalInstance.dismiss('cancel');
-                };
-            }
-
-            scope.bulkDisbursal = function () {
-                scope.formData.actualDisbursementDate = dateFilter(new Date(), scope.df);
-                scope.formData.dateFormat = scope.df;
-                scope.formData.locale = scope.optlang.code;
-
-                var selectedAccounts = 0;
-                var approvedAccounts = 0;
-                _.each(scope.loanDisbursalTemplate, function (value, key) {
-                    if (value == true) {
-                        selectedAccounts++;
-                    }
+                const batchRequests = selectedIds.map((id, i) => {
+                    const loan = template[id];
+                    let body = extraBodyBuilder ? extraBodyBuilder(loan) : extraBody || {};
+                    return {
+                        requestId: i + 1,
+                        relativeUrl: getUrl ? getUrl(id) : `loans/${id}?command=${command}`,
+                        method: "POST",
+                        body: JSON.stringify(body)
+                    };
                 });
 
-                scope.batchRequests = [];
-                scope.requestIdentifier = "loanId";
+                resourceFactory.batchResource.post(
+                    batchRequests,
+                    function (responses) {
+                        let successful = 0;
+                        const failedItems = [];
+                        var bankSuccessMessage = null;
 
-                var reqId = 1;
-                _.each(scope.loanDisbursalTemplate, function (value, key) {
-                    if (value == true) {
-                        scope.batchRequests.push({requestId: reqId++, relativeUrl: "loans/"+key+"?command=disburse",
-                        method: "POST", body: JSON.stringify(scope.formData)});
-                    }
-                });
+                        _.each(responses, function (item) {
+                            try {
+                                const itemId = (() => {
+                                    if (item.statusCode === 200) {
+                                        const body = JSON.parse(item.body);
+                                        template[body.loanId || body.resourceId] = false;
+                                        successful++;
+                                        if (isBankDisbursement && body.changes && body.changes.defaultUserMessage) {
+                                            bankSuccessMessage = body.changes.defaultUserMessage;
+                                        }
+                                        return body.loanId || body.resourceId;
+                                    } else {
+                                        const matches = item.relativeUrl.match(/(\d+)/);
+                                        return matches ? matches[1] : "unknown";
+                                    }
+                                })();
 
-                resourceFactory.batchResource.post(scope.batchRequests, function (data) {
-                    for(var i = 0; i < data.length; i++) {
-                        if(data[i].statusCode = '200') {
-                            approvedAccounts++;
-                            data[i].body = JSON.parse(data[i].body);
-                            scope.loanDisbursalTemplate[data[i].body.loanId] = false;
-                            if (selectedAccounts == approvedAccounts) {
-                                scope.loanResource();
+                                if (item.statusCode !== 200) {
+                                    failedItems.push({
+                                        id: itemId,
+                                        reason: isBankDisbursement ? backendBankDisbursementFailureMessage(item) : item.body
+                                    });
+                                }
+                            } catch (e) {
+                                failedItems.push({
+                                    id: "unknown",
+                                    reason: isBankDisbursement
+                                        ? backendBankDisbursementFailureMessage(item)
+                                        : item.body || e.message
+                                });
                             }
+                        });
+
+                        if (successful > 0) { scope.loanResource(); }
+
+                        let msg = `${isBankDisbursement && bankSuccessMessage
+                            ? bankSuccessMessage
+                            : successMessage || "Bulk operation complete."}\nSuccessful: ${successful}`;
+                        if (failedItems.length > 0) {
+                            msg += `\nFailed: ${failedItems.length}`;
+                            failedItems.forEach(f => { msg += `\n  Item ${f.id}: ${f.reason}`; });
                         }
 
+                        if (failedItems.length > 0) {
+                            (scope.$root.presentUserErrors || function (errors) {
+                                scope.$root.errorStatus = null;
+                                scope.$root.errorDetails = errors;
+                            })([{message: msg}], null);
+                        } else {
+                            window.alert(msg);
+                        }
+                    },
+                    function (error) {
+                        console.error("Batch request failed:", error);
+                        if (scope.$root.errorStatus || (scope.$root.errorDetails && scope.$root.errorDetails.length)) {
+                            return;
+                        }
+                        (scope.$root.presentUserErrors || function (errors) {
+                            scope.$root.errorStatus = null;
+                            scope.$root.errorDetails = errors;
+                        })([{
+                            message: isBankDisbursement
+                                ? 'The disbursement could not be sent. Please contact support.'
+                                : (failureMessage || 'The batch request failed. Try again. If this continues, contact support.')
+                        }], null);
                     }
-                });
+                );
             };
-            scope.approveBulkLoanReschedule = function () {
-              if (scope.checkForBulkLoanRescheduleApprovalData) {
+
+            // ========================
+            // 📝 Bulk Modal Controller
+            // ========================
+            var BulkActionModalCtrl = function ($scope, $uibModalInstance, config) {
+                $scope.reason = '';
+
+                $scope.cancel = () => $uibModalInstance.dismiss('cancel');
+
+                $scope.confirm = () => {
+                    if (config.requireReason && !$scope.reason.trim()) {
+                        $scope.errorDetails = [{
+                            field: 'reason',
+                            code: 'error.msg.field.required',
+                            args: {params: [{value: 'Reason'}]},
+                            message: 'A reason is required.'
+                        }];
+                        return;
+                    }
+
+                    const extraBody = config.requireReason ? { note: $scope.reason.trim() } : config.extraBody || {};
+
+                    scope.bulkBatchExecutor({
+                        template: config.template,
+                        command: config.command,
+                        extraBody: extraBody,
+                        extraBodyBuilder: config.extraBodyBuilder || null,
+                        successMessage: config.successMessage,
+                        failureMessage: config.failureMessage,
+                        isBankDisbursement: config.isBankDisbursement || false,
+                        getUrl: config.getUrl
+                    });
+
+                    $uibModalInstance.close(config.actionName);
+                };
+            };
+
+            // ========================
+            // 🔔 Open Bulk Action Modal
+            // ========================
+            scope.openBulkActionModal = function (config) {
+                if (!config.template) return;
+
                 $uibModal.open({
-                  templateUrl: 'loanreschedule.html',
-                  controller: ApproveBulkLoanRescheduleCtrl
+                    templateUrl: config.templateUrl,
+                    controller: BulkActionModalCtrl,
+                    resolve: { config: () => config }
                 });
-              }
             };
 
-              var ApproveBulkLoanRescheduleCtrl = function ($scope, $uibModalInstance) {
-                $scope.approveLoanReschedule = function () {
-                  scope.bulkLoanRescheduleApproval();
-                  route.reload();
-                  $uibModalInstance.close('approveLoanReschedule');
-                };
-                $scope.cancel = function () {
-                  $uibModalInstance.dismiss('cancel');
-                };
-              }
-              scope.checkerInboxAllCheckBoxesClickedForBulkLoanRescheduleApproval = function() {                var newValue = !scope.checkerInboxAllCheckBoxesMetForBulkLoanRescheduleApproval();
-                scope.checkForBulkLoanRescheduleApprovalData = [];
-                if(!angular.isUndefined(scope.loanRescheduleData)) {
-                  for (var i = scope.loanRescheduleData.length - 1; i >= 0; i--) {        scope.checkForBulkLoanRescheduleApprovalData[scope.loanRescheduleData[i].id] = newValue;
-                  };
-                }
-              }
-              scope.checkerInboxAllCheckBoxesMetForBulkLoanRescheduleApproval = function() {
-                var checkBoxesMet = 0;
-                if(!angular.isUndefined(scope.loanRescheduleData)) {
-                  _.each(scope.loanRescheduleData, function(data) {
-                    if(_.has(scope.checkForBulkLoanRescheduleApprovalData, data.id)) {
-                      if(scope.checkForBulkLoanRescheduleApprovalData[data.id] == true) {
-                        checkBoxesMet++;
-                      }
-                    }
-                  });
-                  return (checkBoxesMet===scope.loanRescheduleData.length);
-                }
-              }
-              scope.bulkLoanRescheduleApproval = function () {
-                scope.formData.approvedOnDate = dateFilter(new Date(), scope.df);
-                scope.formData.dateFormat = scope.df;
-                scope.formData.locale = scope.optlang.code;
-                var selectedAccounts = 0;
-                var approvedAccounts = 0;
-                _.each(scope.checkForBulkLoanRescheduleApprovalData, function (value, key) {
-                  if (value == true) {
-                    selectedAccounts++;
-                  }
+            // ========================
+            // 💼 Bulk Actions
+            // ========================
+
+            // Bulk Loan Approval
+            scope.approveLoan = () => scope.openBulkActionModal({
+                actionName: "approveLoan",
+                templateUrl: 'approveloan.html',
+                template: scope.loanTemplate,
+                command: 'approve',
+                extraBody: { approvedOnDate: dateFilter(new Date(), scope.df) },
+                successMessage: "Bulk loan approval completed.",
+                failureMessage: "Bulk loan approval failed."
+            });
+
+            // Bulk Disbursement
+            scope.disburseLoan = () => scope.openBulkActionModal({
+                actionName: 'disburse',
+                templateUrl: 'disburseloan.html',
+                template: scope.loanDisbursalTemplate,
+                command: 'disbursementpreapprovalrequest',
+                extraBody: { actualDisbursementDate: dateFilter(new Date(), scope.df) },
+                successMessage: 'Bulk disbursal completed.',
+                failureMessage: 'Bulk disbursal failed.'
+            });
+
+            // Bulk Disbursement Approval
+            scope.approveDisbursement = function () {
+                const selectedLoanIds = Object.keys(scope.disbursementApprovalSelected)
+                    .filter(id => scope.disbursementApprovalSelected[id]);
+
+                if (!selectedLoanIds.length) return;
+
+                const selectedLoans = {};
+                selectedLoanIds.forEach(id => {
+                    selectedLoans[id] = scope.disbursementApprovalTemplate[id];
                 });
-                scope.batchRequests = [];
-                scope.requestIdentifier = "RESCHEDULELOAN";
-                var reqId = 1;
-                _.each(scope.checkForBulkLoanRescheduleApprovalData, function (value, key) {
-                  if (value == true) {
-                    var url =  "rescheduleloans/"+key+"?command=approve";
-                    var bodyData = JSON.stringify(scope.formData);
-                    var batchData = {requestId: reqId++, relativeUrl: url, method: "POST", body: bodyData};
-                    scope.batchRequests.push(batchData);
-                    }
-                  });
-                  resourceFactory.batchResource.post(scope.batchRequests, function (data) {
-                    for(var i = 0; i < data.length; i++) {
-                      if(data[i].statusCode = '200') {
-                        approvedAccounts++;
-                        data[i].body = JSON.parse(data[i].body);      scope.checkForBulkLoanRescheduleApprovalData[data[i].body.resourceId] = false;
-                      }
-                    }
-                  });
-                };
+
+                scope.openBulkActionModal({
+                    actionName: "disbursementApproval",
+                    templateUrl: 'disbursementapproval.html',
+                    template: selectedLoans, // only selected loans
+                    command: "disbursementapproval",
+                    extraBodyBuilder: function (loan) {
+                        return {
+                            actualDisbursementDate: dateFilter(new Date(), scope.df),
+                            dateFormat: scope.df,
+                            locale: scope.optlang.code,
+                            note: loan.note || "",
+                            externalId: loan.externalId || "",
+                            resultCode: loan.resultCode || "",
+                            paymentTypeId: loan.paymentType?.id || null,
+                            accountNumber: loan.accountNumber || "",
+                            checkNumber: loan.checkNumber || "",
+                            routingCode: loan.routingCode || "",
+                            receiptNumber: loan.receiptNumber || "",
+                            bankNumber: loan.bankNumber || "",
+                            transactionAmount: loan.principal || null,
+                            postDatedChecks: null,
+                            netDisbursalAmount: loan.expectedNetDisbursalAmount || loan.netDisbursalAmount || null
+                        };
+                    },
+                    isBankDisbursement: true
+                });
+            };
+
+            scope.rejectPreDisbursement = () => scope.openBulkActionModal({
+                actionName: 'disbursementRejection',
+                templateUrl: 'disbursementrejection.html',
+                template: scope.loanDisbursalTemplate,
+                command: 'rejectDisbursement',
+                requireReason: true,
+                successMessage: "Bulk disbursement rejection completed.",
+                failureMessage: "Bulk disbursement rejection failed."
+            });
+
+
+            // Bulk Disbursement Rejection
+            scope.rejectDisbursement = () => scope.openBulkActionModal({
+                actionName: 'disbursementRejection',
+                templateUrl: 'disbursementrejection.html',
+                template: scope.disbursementApprovalTemplate,
+                command: 'rejectDisbursement',
+                requireReason: true,
+                successMessage: "Bulk disbursement rejection completed.",
+                failureMessage: "Bulk disbursement rejection failed."
+            });
+
+// Bulk Loan Reschedule Approval (custom URL)
+            scope.approveBulkLoanReschedule = () => scope.openBulkActionModal({
+                actionName: "bulkLoanRescheduleApproval",
+                templateUrl: 'loanreschedule.html',
+                template: scope.checkForBulkLoanRescheduleApprovalData,
+                command: 'approve',
+                getUrl: id => `rescheduleloans/${id}?command=approve`,
+                extraBody: { approvedOnDate: dateFilter(new Date(), scope.df) },
+                successMessage: "Bulk loan reschedule approval completed.",
+                failureMessage: "Bulk loan reschedule approval failed."
+            });
         }
     });
     mifosX.ng.application.controller('TaskController', ['$scope', 'ResourceFactory', '$route', 'dateFilter', '$uibModal', '$location', mifosX.controllers.TaskController]).run(function ($log) {

@@ -83,6 +83,14 @@
             scope.isClientOtherInfoEnabled = data.isClientOtherInfoEnabled;
             scope.isClientRecruitmentSurveyEnabled = data.isClientRecruitmentSurveyEnabled;
 
+            if (scope.employmentInfoEnabled === true) {
+                resourceFactory.employmentInformation.get({clientId: routeParams.id}, function (employmentData) {
+                    scope.employmentInfo = employmentData;
+                }, function () {
+                    scope.employmentInfo = [];
+                });
+            }
+
             });
 
             scope.addExpenses=function()
@@ -242,10 +250,21 @@
             {
                 location.path('/addEmploymentInfo/'+ routeParams.id);
             }
-            resourceFactory.employmentInformation.get({clientId:routeParams.id},function(data)
-              {
-                scope.employmentInfo=data;
-              });
+
+            resourceFactory.partnerClientResource.getAssignment({clientId: routeParams.id}, function(data) {
+                if (data && data.partnerCode) {
+                    scope.partnerClient = {
+                        partnerCode: data.partnerCode,
+                        status: data.isActive ? 'Active' : 'Inactive',
+                        assignmentDate: data.assignedDate
+                    };
+                } else {
+                    scope.partnerClient = null;
+                }
+            }, function(error) {
+                console.error('Error fetching partner client information:', error);
+                scope.partnerClient = null;
+            });
 
             scope.routeToLoan = function (id) {
                 location.path('/viewloanaccount/' + id);
@@ -1063,6 +1082,47 @@
                 });
             };
 
+            scope.renameDocument = function (document, index) {
+                $uibModal.open({
+                    templateUrl: 'renameDocumentDialog.html',
+                    controller: RenameDocumentCtrl,
+                    resolve: {
+                        documentData: function () {
+                            return {
+                                id: document.id,
+                                name: document.name,
+                                description: document.description,
+                                index: index
+                            };
+                        }
+                    }
+                });
+            };
+
+            var RenameDocumentCtrl = function ($scope, $uibModalInstance, documentData) {
+                $scope.renameData = {
+                    name: documentData.name,
+                    description: documentData.description
+                };
+                $scope.documentId = documentData.id;
+                $scope.documentIndex = documentData.index;
+
+                $scope.confirm = function () {
+                    resourceFactory.clientDocumentsResource.update({
+                        clientId: routeParams.id,
+                        documentId: $scope.documentId
+                    }, $scope.renameData, function (data) {
+                        scope.clientdocuments[$scope.documentIndex].name = $scope.renameData.name;
+                        scope.clientdocuments[$scope.documentIndex].description = $scope.renameData.description;
+                        $uibModalInstance.close('rename');
+                    });
+                };
+
+                $scope.cancel = function () {
+                    $uibModalInstance.dismiss('cancel');
+                };
+            };
+
             scope.previewDocument = function (url, fileName) {
                 scope.preview =  true;
                 scope.fileUrl = scope.hostUrl + url;
@@ -1336,7 +1396,13 @@
                     location.path('/creditreport/thitsaworkCreditbureau/'+scope.creditbureau);
                 }
                else{
-                   alert("Please Select Respective integrated Credit Bureau");
+                    (scope.$root.presentUserErrors || function (errors) {
+                        scope.$root.errorStatus = null;
+                        scope.$root.errorDetails = errors;
+                    })([{
+                        code: 'error.msg.creditbureau.select',
+                        message: 'Select an integrated credit bureau.'
+                    }], null);
                }
             };
 
@@ -1367,7 +1433,13 @@
                 if (creditBureauId == 1) { //id 1 is assigned for ThitsaWorks CreditBureau
                     location.path('/creditreport/thitsaworkDownloadCreditbureau/' + routeParams.id +'/'+ scope.creditbureau);
                 }else{
-                    alert("Please Select Respective integrated Credit Bureau");
+                     (scope.$root.presentUserErrors || function (errors) {
+                        scope.$root.errorStatus = null;
+                        scope.$root.errorDetails = errors;
+                    })([{
+                        code: 'error.msg.creditbureau.select',
+                        message: 'Select an integrated credit bureau.'
+                    }], null);
                 }
             };
 
@@ -1383,7 +1455,13 @@
                     location.path('/creditreport/thitsaworkCreditbureau/'+scope.creditbureau);
                 }
                else{
-                   alert("Please Select Respective integrated Credit Bureau");
+                    (scope.$root.presentUserErrors || function (errors) {
+                        scope.$root.errorStatus = null;
+                        scope.$root.errorDetails = errors;
+                    })([{
+                        code: 'error.msg.creditbureau.select',
+                        message: 'Select an integrated credit bureau.'
+                    }], null);
                }
             };
 
@@ -1414,14 +1492,18 @@
                 if (creditBureauId == 1) { //id 1 is assigned for ThitsaWorks CreditBureau
                     location.path('/creditreport/thitsaworkDownloadCreditbureau/' + routeParams.id +'/'+ scope.creditbureau);
                 }else{
-                    alert("Please Select Respective integrated Credit Bureau");
+                     (scope.$root.presentUserErrors || function (errors) {
+                        scope.$root.errorStatus = null;
+                        scope.$root.errorDetails = errors;
+                    })([{
+                        code: 'error.msg.creditbureau.select',
+                        message: 'Select an integrated credit bureau.'
+                    }], null);
                 }
             };
 
         }
     });
 
-    mifosX.ng.application.controller('ViewClientController', ['$scope', '$routeParams', '$route', '$location', 'ResourceFactory', '$http', '$uibModal', 'API_VERSION', '$timeout', '$rootScope', 'Upload', mifosX.controllers.ViewClientController]).run(function ($log) {
-        $log.info("ViewClientController initialized");
-    });
+    mifosX.ng.application.controller('ViewClientController', ['$scope', '$routeParams', '$route', '$location', 'ResourceFactory', '$http', '$uibModal', 'API_VERSION', '$timeout', '$rootScope', 'Upload', mifosX.controllers.ViewClientController]);
 }(mifosX.controllers || {}));

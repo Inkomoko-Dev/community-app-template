@@ -1,6 +1,10 @@
 (function (module) {
     mifosX.controllers = _.extend(module, {
         CreateUserController: function (scope, resourceFactory, location) {
+            if (!scope.hasPermission('CREATE_USER')) {
+                location.path('/users/');
+                return;
+            }
             scope.offices = [];
             scope.available = [];
             scope.selected = [];
@@ -8,8 +12,15 @@
             scope.availableRoles = [];
             scope.formData = {
                 sendPasswordToEmail: true,
-                roles: []
+                roles: [],
+                officeIds: []
             };
+            scope.isNotHomeOffice = function (office) {
+                return office.id !== scope.formData.officeId;
+            };
+            scope.$watch('formData.officeId', function (homeOfficeId) {
+                scope.formData.officeIds = _.without(scope.formData.officeIds || [], homeOfficeId);
+            });
             resourceFactory.userTemplateResource.get(function (data) {
                 scope.offices = data.allowedOffices;
                 scope.availableRoles = data.availableRoles;
@@ -76,7 +87,5 @@
             };
         }
     });
-    mifosX.ng.application.controller('CreateUserController', ['$scope', 'ResourceFactory', '$location', mifosX.controllers.CreateUserController]).run(function ($log) {
-        $log.info("CreateUserController initialized");
-    });
+    mifosX.ng.application.controller('CreateUserController', ['$scope', 'ResourceFactory', '$location', mifosX.controllers.CreateUserController]);
 }(mifosX.controllers || {}));

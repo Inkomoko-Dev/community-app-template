@@ -7,6 +7,7 @@
     </div>
     <form name="createloanrescheduleform" novalidate="" class="form-horizontal well" rc-submit="submit()">
         <api-validate></api-validate>
+        <div class="alert alert-danger" ng-if="error">{{error}}</div>
         <fieldset>
             <legend>{{'label.heading.rescheduleloan' | translate}}</legend>
             <div class="form-group">
@@ -15,6 +16,13 @@
                 <div class="col-sm-3">
                     <input id="rescheduleFromDate" type="text" name="rescheduleFromDate" datepicker-pop="dd MMMM yyyy"ng-disabled="!adjustFuturePayments"
                            class="form-control paddedbottom10 paddedtop" ng-model="formData.rescheduleFromDate" is-open="opened" min="'2000-01-01'" max="restrictDate"/>
+                </div>
+            </div>
+            <div class="form-group">
+                <div class="col-sm-offset-2 col-sm-8">
+                    <input id="recalculateEvenIfObligationsMet" type="checkbox" ng-model="formData.recalculateEvenIfObligationsMet">
+                    &nbsp;<span class="control-label">{{ 'label.input.recalculateEvenIfObligationsMet' | translate }}</span>
+                    <p class="help-block">{{ 'label.input.recalculateEvenIfObligationsMet.help' | translate }}</p>
                 </div>
             </div>
             <div class="form-group">
@@ -43,6 +51,41 @@
                 <div class="col-sm-3 paddedbottom10 paddedtop">
 
                     <textarea rows="2"  style="width: 402px; height: 76px;" class="form-control" ng-model="comments" ></textarea>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="control-label col-sm-2 width20" style="text-align: left;">{{ 'label.input.repaymentfrequency' | translate }}
+                    <i class="fa fa-question-circle" uib-tooltip="{{ repaymentFrequencyTooltipKey | translate }}"></i>
+                </label>
+                <div class="col-sm-2 paddedbottom10 paddedtop">
+                    <select id="repaymentFrequencyPreset" class="form-control"
+                            ng-model="repaymentFrequencyPreset"
+                            ng-options="preset.code as preset.value for preset in repaymentFrequencyPresets"
+                            ng-change="onRepaymentFrequencyPresetChange()">
+                    </select>
+                </div>
+                <div class="col-sm-2 paddedbottom10 paddedtop" ng-if="repaymentFrequencyPreset === 'CUSTOM'">
+                    <input id="repaymentEvery" name="repaymentEvery" class="form-control"
+                           type="text" ng-model="formData.repaymentEvery" late-validate number-only-format />
+                </div>
+                <div class="col-sm-2 paddedbottom10 paddedtop" ng-if="repaymentFrequencyPreset === 'CUSTOM'">
+                    <select id="repaymentFrequencyType" class="form-control"
+                            ng-model="formData.repaymentFrequencyType"
+                            ng-options="repaymentFrequencyType.id as repaymentFrequencyType.value for repaymentFrequencyType in repaymentFrequencyTypeOptions">
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" ng-show="repaymentFrequencyError">
+                <div class="col-sm-offset-2 col-sm-8">
+                    <span class="error">{{repaymentFrequencyError}}</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <!-- preserveLoanTermDuration: only applied when repayment frequency fields above are changed -->
+                <label class="control-label col-sm-2 width20" style="text-align: left;">{{ 'label.input.preserveLoanTermDuration' | translate }}</label>
+                <div class="col-sm-2 paddedbottom10 paddedtop">
+                    <input type="checkbox" ng-model="formData.preserveLoanTermDuration" />
                 </div>
             </div>
 
@@ -211,7 +254,6 @@
         </fieldset>
     </form>
 </div>
-
 
 
 

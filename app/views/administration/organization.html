@@ -28,6 +28,10 @@
                             <p class="list-group-item-text">{{'label.aemployeerepresentsloanofficerswithnoaccesstosystem' |
                                 translate}}</p>
                         </a>
+                        <a class="list-group-item" href="#/suppliers" has-permission='READ_SUPPLIER'>
+                            <h5 class="list-group-item-heading"><i class="fa fa-truck fa fa-large"></i>&nbsp;&nbsp;{{'label.anchor.suppliers' | translate}}</h5>
+                            <p class="list-group-item-text">{{'label.description.suppliers' | translate}}</p>
+                        </a>
                         <a class="list-group-item" href="#/standinginstructions/history" has-permission='READ_STANDINGINSTRUCTION'>
                             <h5 class="list-group-item-heading"><i class="fa fa-book fa fa-large"></i>&nbsp;&nbsp;
                                 {{'label.anchor.standinginstruction.history' | translate}}</h5>
@@ -53,6 +57,16 @@
                             <h5 class="list-group-item-heading"><i class="fa fa-pencil fa fa-large"></i>&nbsp;&nbsp;
                                 {{'label.anchor.createprovisioningcriteria' | translate}}</h5>
                             <p class="list-group-item-text">{{'label.view.createprovisioningcriteria' | translate}}</p>
+                        </a>
+                        <a class="list-group-item" href="#/viewallprovisioningcategories" has-permission='READ_PROVISIONCATEGORY'>
+                            <h5 class="list-group-item-heading"><i class="fa fa-tags fa fa-large"></i>&nbsp;&nbsp;
+                                {{'label.anchor.provisioningcategories' | translate}}</h5>
+                            <p class="list-group-item-text">{{'label.view.provisioningcategories' | translate}}</p>
+                        </a>
+                        <a class="list-group-item" href="#/loanclassification" has-permission='READ_LOANCLASSIFICATIONCONFIG'>
+                            <h5 class="list-group-item-heading"><i class="fa fa-list-ol fa fa-large"></i>&nbsp;&nbsp;
+                                {{'label.anchor.loanclassification' | translate}}</h5>
+                            <p class="list-group-item-text">{{'label.view.loanclassification' | translate}}</p>
                         </a>
                         <a class="list-group-item" href="#/entitydatatablechecks" has-permission='READ_ENTITY_DATATABLE_CHECK'>
                             <h5 class="list-group-item-heading"><i class="fa fa-check fa fa-large"></i>&nbsp;&nbsp;
@@ -88,6 +102,16 @@
                             <p class="list-group-item-text">{{'label.easywaytoreassignalltheloanfromonelotoanotherlo' |
                                 translate}}</p>
                         </a>
+                        <a class="list-group-item" href="#/excessrefunds" has-permission='READ_EXCESS_REFUND'>
+                            <h4 class="list-group-item-heading"><i class="fa fa-money fa-fw"></i>&nbsp;&nbsp;{{'label.anchor.excessrefunds' | translate}}</h4>
+                            <p class="list-group-item-text">{{'label.description.excessrefunds' | translate}}</p>
+                        </a>
+                        <a class="list-group-item" href="#/bulkreschedule" has-permission='CREATE_RESCHEDULELOAN'>
+                            <h5 class="list-group-item-heading"><i class="fa fa-calendar fa fa-large"></i>&nbsp;&nbsp;{{
+                                'label.anchor.bulkloanreschedule' | translate}}</h5>
+
+                            <p class="list-group-item-text">{{'label.description.bulkloanreschedule' | translate}}</p>
+                        </a>
                         <a class="list-group-item" href="#/tellers" has-permission='READ_TELLER'>
                             <h5 class="list-group-item-heading"><i class="fa fa-money fa fa-large"></i>&nbsp;&nbsp;
                                 {{'label.anchor.tellercashmanagement' | translate}}</h5>
@@ -102,16 +126,31 @@
                             <p class="list-group-item-text">{{'label.view.workingDays' |
                                 translate}}</p>
                         </a>
+                        <a class="list-group-item" href="#/externalorganizationmappings" has-permission='READ_EXTERNALORGANIZATIONMAPPING'>
+                            <h5 class="list-group-item-heading"><i class="fa fa-sitemap fa fa-large"></i>&nbsp;&nbsp;
+                                {{'label.anchor.externalorganizationmapping' | translate}}</h5>
+                            <p class="list-group-item-text">{{'label.view.externalorganizationmapping' | translate}}</p>
+                        </a>
                         <a class="list-group-item" href="#/viewpaymenttype" has-permission='READ_PAYMENTTYPE'>
                             <h5 class="list-group-item-heading"><i class="fa fa-dollar fa fa-large"></i>&nbsp;&nbsp;
                                 {{'label.anchor.paymentTypes' | translate}}</h5>
                             <p class="list-group-item-text">{{'label.view.paymentTypes' |
                                 translate}}</p>
                         </a>
-                        <a class="list-group-item" href="#/smscampaigns" has-permission='VIEW_SMSCAMPAIGNS'>
+                        <a class="list-group-item" href="#/smscampaigns" has-permission='READ_SMSCAMPAIGN'>
                             <h5 class="list-group-item-heading"><i class="fa fa-envelope fa fa-large"></i>&nbsp;&nbsp;
                                 {{'label.anchor.smscampaings' | translate}}</h5>
                             <p class="list-group-item-text">{{'label.view.smscampaigns' | translate}}</p>
+                        </a>
+                        <a class="list-group-item" href="#/whatsappcampaigns" has-permission='READ_WHATSAPPCAMPAIGN'>
+                            <h5 class="list-group-item-heading"><i class="fa fa-whatsapp fa fa-large"></i>&nbsp;&nbsp;
+                                {{'label.anchor.whatsappcampaigns' | translate}}</h5>
+                            <p class="list-group-item-text">{{'label.view.whatsappcampaigns' | translate}}</p>
+                        </a>
+                        <a class="list-group-item" href="#/africastalking" has-permission='READ_COMMUNICATION'>
+                            <h5 class="list-group-item-heading"><i class="fa fa-comments fa fa-large"></i>&nbsp;&nbsp;
+                                {{'label.anchor.africastalking' | translate}}</h5>
+                            <p class="list-group-item-text">{{'label.view.africastalking' | translate}}</p>
                         </a>
                         <a class="list-group-item" href="#/bulkimport" has-permission='VIEW_BULKIMPORT'>
                             <h5 class="list-group-item-heading"><i class="fa fa-upload fa fa-large"></i>&nbsp;&nbsp;

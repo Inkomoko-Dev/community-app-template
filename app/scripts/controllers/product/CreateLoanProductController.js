@@ -2,7 +2,7 @@
     mifosX.controllers = _.extend(module, {
         CreateLoanProductController: function (scope, $rootScope, resourceFactory, location, dateFilter,WizardHandler, translate) {
             scope.restrictDate = new Date();
-            scope.formData = {};
+            scope.formData = {residualAutoCloseEnabled: false};
             scope.loanproduct = {};
             scope.charges = [];
             scope.accountingOptions = ['None','Cash','Accrual(Periodic)','Accrual(Upfront)'];
@@ -67,6 +67,8 @@
                 scope.formData.digitsAfterDecimal = '2';
                 scope.formData.inMultiplesOf = '0';
                 scope.formData.repaymentFrequencyType = scope.product.repaymentFrequencyType.id;
+                scope.formData.repaymentEvery = 1;
+                mifosX.models.RepaymentFrequency.bindTo(scope);
                 scope.formData.interestRateFrequencyType = scope.product.interestRateFrequencyType.id;
                 scope.formData.amortizationType = scope.product.amortizationType.id;
                 scope.formData.interestType = scope.product.interestType.id;
@@ -92,6 +94,7 @@
                 scope.formData.allowVariableInstallments = false ;
                 scope.formData.isBnplLoanProduct = false;
                 scope.formData.requiresEquityContribution = false;
+                scope.formData.enableThirdPartyDisbursement = false;
                 scope.formData.allowableDSCR = null;
                 scope.product.interestRecalculationNthDayTypeOptions.push({"code" : "onDay", "id" : -2, "value" : "on day"});
                 scope.loanproduct = angular.copy(scope.formData);
@@ -113,6 +116,26 @@
                  return _.find(array, function (obj) {
                     return obj[findattr] === model;
                  })[retAttr];
+            };
+
+            scope.residualAutoCloseToggled = function () {
+                if (scope.formData.residualAutoCloseEnabled === true) {
+                    return;
+                }
+                scope.formData.residualAutoCloseEnabled = false;
+                scope.formData.residualClosureThreshold = null;
+                var field = scope.Settings && scope.Settings.residualClosureThreshold;
+                if (!field) {
+                    return;
+                }
+                field.$setViewValue('');
+                field.$setPristine();
+                field.$setUntouched();
+                scope.$evalAsync(function () {
+                    field.$setValidity('required', true);
+                    field.$setValidity('parse', true);
+                    field.$validate();
+                });
             };
 
             scope.goNext = function(form){
@@ -318,6 +341,9 @@
 	    };
 
             scope.submit = function () {
+                if (scope.assertRepaymentFrequencyValid && !scope.assertRepaymentFrequencyValid(false)) {
+                    return;
+                }
                 var reqFirstDate = dateFilter(scope.date.first, scope.df);
                 var reqSecondDate = dateFilter(scope.date.second, scope.df);
                 scope.paymentChannelToFundSourceMappings = [];
@@ -458,6 +484,11 @@
                     delete this.formData.recalculationRestFrequencyOnDayType;
                     delete this.formData.recalculationRestFrequencyNthDayType;
                 }
+                if (this.formData.residualAutoCloseEnabled !== true) {
+                    this.formData.residualAutoCloseEnabled = false;
+                    this.formData.residualClosureThreshold = null;
+                }
+
                 if(scope.chart.chartSlabs.length > 0){
                       var newChart = copyChartData(scope.chart);
                       if(newChart.chartSlabs.length > 0){

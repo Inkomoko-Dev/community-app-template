@@ -416,8 +416,7 @@
                                 </div>
                             </div>
                         </uib-tab>
-
-                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig" heading="{{'label.heading.icReviewLevelOne' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELONE'>
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(1)" heading="{{'label.heading.icReviewLevelOne' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELONE'>
                             <div class="head-affix">
                                 <table class="table condensed-table">
                                     <thead>
@@ -492,7 +491,7 @@
                                 </div>
                             </div>
                         </uib-tab>
-                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig" heading="{{'label.heading.icReviewLevelTwo' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELTWO'>
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(2)" heading="{{'label.heading.icReviewLevelTwo' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELTWO'>
                             <div class="head-affix">
                                 <table class="table condensed-table">
                                     <thead>
@@ -522,7 +521,7 @@
                                     <button class="btn btn-default" ng-click="cancel()">{{'label.button.cancel' |
                                         translate}}
                                     </button>
-                                    <button class="btn btn-primary" ng-click="approve()">{{'label.button.confirm' |
+                                    <button class="btn btn-primary" ng-click="confirm()">{{'label.button.confirm' |
                                         translate}}
                                     </button>
                                 </div>
@@ -567,7 +566,7 @@
                                 </div>
                             </div>
                         </uib-tab>
-                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig" heading="{{'label.heading.icReviewLevelThree' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELTHREE'>
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(3)" heading="{{'label.heading.icReviewLevelThree' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELTHREE'>
                             <div class="head-affix">
                                 <table class="table condensed-table">
                                     <thead>
@@ -642,7 +641,7 @@
                                 </div>
                             </div>
                         </uib-tab>
-                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig" heading="{{'label.heading.icReviewLevelFour' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELFOUR'>
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(4)" heading="{{'label.heading.icReviewLevelFour' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELFOUR'>
                             <div class="head-affix">
                                 <table class="table condensed-table">
                                     <thead>
@@ -717,7 +716,7 @@
                                 </div>
                             </div>
                         </uib-tab>
-                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig" heading="{{'label.heading.icReviewLevelFive' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELFIVE'>
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(5)" heading="{{'label.heading.icReviewLevelFive' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELFIVE'>
                             <div class="head-affix">
                                 <table class="table condensed-table">
                                     <thead>
@@ -787,6 +786,291 @@
                                 </table>
                                 <div class="text-center">
                                     <dir-pagination-controls pagination-id="'__' + $index"
+                                                             boundary-links="true"
+                                                             template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html"/>
+                                </div>
+                            </div>
+                        </uib-tab>
+
+                        <!-- IC Review Level Six -->
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(6)" heading="{{'label.heading.icReviewLevelSix' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELSIX'>
+                            <div class="head-affix">
+                                <table class="table condensed-table">
+                                    <thead>
+                                    <tr>
+                                        <th>
+                                            <input ng-autofocus="true" ng-model="filterText1" type="text"
+                                                   class="input-sm form-control"
+                                                   placeholder="{{'label.input.filterbyname' | translate}}">
+                                        </th>
+                                        <th>
+                                            <button type="button" class="btn btn-success" data-ng-click="approveLoan()"
+                                                    has-permission='ACCEPT_LOANICREVIEWDECISIONLEVELSIX'><i class="fa fa-check"></i>&nbsp;&nbsp;{{'label.button.approve'
+                                                | translate}}
+                                            </button>
+                                        </th>
+                                    </tr>
+                                    </thead>
+                                </table>
+                            </div>
+                            <div>
+                                <table class="table condensed-table">
+                                    <tr>
+                                        <td>
+                                            <table class="table condensed-table">
+                                                <thead>
+                                                <tr class="graybg">
+                                                    <th><input type="checkbox"/></th>
+                                                    <th>{{'label.heading.client' | translate}}</th>
+                                                    <th>{{'label.heading.loan' | translate}}</th>
+                                                    <th>{{'label.heading.amount' | translate}}</th>
+                                                    <th>{{'label.heading.loanpurpose' | translate}}</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                <tr dir-paginate="loan in loanPendingIcReviewLevelSixData | filter:filterText1 | itemsPerPage:itemsPerPage"
+                                                    pagination-id="icLevelSix">
+                                                    <td><input type="checkbox" ng-model="loanTemplate[loan.id]"></td>
+                                                    <td class="pointer"><a href='#/viewclient/{{loan.clientId}}'>{{loan.clientName}}</a></td>
+                                                    <td class="pointer"><a href='#/viewloanaccount/{{loan.id}}'>{{loan.loanProductName}}({{loan.accountNo}})</a></td>
+                                                    <td class="pointer">{{loan.principal | number}}</td>
+                                                    <td class="pointer">{{loan.loanPurposeName}}</td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="text-center">
+                                    <dir-pagination-controls pagination-id="icLevelSix"
+                                                             boundary-links="true"
+                                                             template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html"/>
+                                </div>
+                            </div>
+                        </uib-tab>
+
+                        <!-- IC Review Level Seven -->
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(7)" heading="{{'label.heading.icReviewLevelSeven' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELSEVEN'>
+                            <div class="head-affix">
+                                <table class="table condensed-table">
+                                    <thead>
+                                    <tr>
+                                        <th>
+                                            <input ng-autofocus="true" ng-model="filterText1" type="text"
+                                                   class="input-sm form-control"
+                                                   placeholder="{{'label.input.filterbyname' | translate}}">
+                                        </th>
+                                        <th>
+                                            <button type="button" class="btn btn-success" data-ng-click="approveLoan()"
+                                                    has-permission='ACCEPT_LOANICREVIEWDECISIONLEVELSEVEN'><i class="fa fa-check"></i>&nbsp;&nbsp;{{'label.button.approve'
+                                                | translate}}
+                                            </button>
+                                        </th>
+                                    </tr>
+                                    </thead>
+                                </table>
+                            </div>
+                            <div>
+                                <table class="table condensed-table">
+                                    <tr>
+                                        <td>
+                                            <table class="table condensed-table">
+                                                <thead>
+                                                <tr class="graybg">
+                                                    <th><input type="checkbox"/></th>
+                                                    <th>{{'label.heading.client' | translate}}</th>
+                                                    <th>{{'label.heading.loan' | translate}}</th>
+                                                    <th>{{'label.heading.amount' | translate}}</th>
+                                                    <th>{{'label.heading.loanpurpose' | translate}}</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                <tr dir-paginate="loan in loanPendingIcReviewLevelSevenData | filter:filterText1 | itemsPerPage:itemsPerPage"
+                                                    pagination-id="icLevelSeven">
+                                                    <td><input type="checkbox" ng-model="loanTemplate[loan.id]"></td>
+                                                    <td class="pointer"><a href='#/viewclient/{{loan.clientId}}'>{{loan.clientName}}</a></td>
+                                                    <td class="pointer"><a href='#/viewloanaccount/{{loan.id}}'>{{loan.loanProductName}}({{loan.accountNo}})</a></td>
+                                                    <td class="pointer">{{loan.principal | number}}</td>
+                                                    <td class="pointer">{{loan.loanPurposeName}}</td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="text-center">
+                                    <dir-pagination-controls pagination-id="icLevelSeven"
+                                                             boundary-links="true"
+                                                             template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html"/>
+                                </div>
+                            </div>
+                        </uib-tab>
+
+                        <!-- IC Review Level Eight -->
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(8)" heading="{{'label.heading.icReviewLevelEight' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELEIGHT'>
+                            <div class="head-affix">
+                                <table class="table condensed-table">
+                                    <thead>
+                                    <tr>
+                                        <th>
+                                            <input ng-autofocus="true" ng-model="filterText1" type="text"
+                                                   class="input-sm form-control"
+                                                   placeholder="{{'label.input.filterbyname' | translate}}">
+                                        </th>
+                                        <th>
+                                            <button type="button" class="btn btn-success" data-ng-click="approveLoan()"
+                                                    has-permission='ACCEPT_LOANICREVIEWDECISIONLEVELEIGHT'><i class="fa fa-check"></i>&nbsp;&nbsp;{{'label.button.approve'
+                                                | translate}}
+                                            </button>
+                                        </th>
+                                    </tr>
+                                    </thead>
+                                </table>
+                            </div>
+                            <div>
+                                <table class="table condensed-table">
+                                    <tr>
+                                        <td>
+                                            <table class="table condensed-table">
+                                                <thead>
+                                                <tr class="graybg">
+                                                    <th><input type="checkbox"/></th>
+                                                    <th>{{'label.heading.client' | translate}}</th>
+                                                    <th>{{'label.heading.loan' | translate}}</th>
+                                                    <th>{{'label.heading.amount' | translate}}</th>
+                                                    <th>{{'label.heading.loanpurpose' | translate}}</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                <tr dir-paginate="loan in loanPendingIcReviewLevelEightData | filter:filterText1 | itemsPerPage:itemsPerPage"
+                                                    pagination-id="icLevelEight">
+                                                    <td><input type="checkbox" ng-model="loanTemplate[loan.id]"></td>
+                                                    <td class="pointer"><a href='#/viewclient/{{loan.clientId}}'>{{loan.clientName}}</a></td>
+                                                    <td class="pointer"><a href='#/viewloanaccount/{{loan.id}}'>{{loan.loanProductName}}({{loan.accountNo}})</a></td>
+                                                    <td class="pointer">{{loan.principal | number}}</td>
+                                                    <td class="pointer">{{loan.loanPurposeName}}</td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="text-center">
+                                    <dir-pagination-controls pagination-id="icLevelEight"
+                                                             boundary-links="true"
+                                                             template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html"/>
+                                </div>
+                            </div>
+                        </uib-tab>
+
+                        <!-- IC Review Level Nine -->
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(9)" heading="{{'label.heading.icReviewLevelNine' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELNINE'>
+                            <div class="head-affix">
+                                <table class="table condensed-table">
+                                    <thead>
+                                    <tr>
+                                        <th>
+                                            <input ng-autofocus="true" ng-model="filterText1" type="text"
+                                                   class="input-sm form-control"
+                                                   placeholder="{{'label.input.filterbyname' | translate}}">
+                                        </th>
+                                        <th>
+                                            <button type="button" class="btn btn-success" data-ng-click="approveLoan()"
+                                                    has-permission='ACCEPT_LOANICREVIEWDECISIONLEVELNINE'><i class="fa fa-check"></i>&nbsp;&nbsp;{{'label.button.approve'
+                                                | translate}}
+                                            </button>
+                                        </th>
+                                    </tr>
+                                    </thead>
+                                </table>
+                            </div>
+                            <div>
+                                <table class="table condensed-table">
+                                    <tr>
+                                        <td>
+                                            <table class="table condensed-table">
+                                                <thead>
+                                                <tr class="graybg">
+                                                    <th><input type="checkbox"/></th>
+                                                    <th>{{'label.heading.client' | translate}}</th>
+                                                    <th>{{'label.heading.loan' | translate}}</th>
+                                                    <th>{{'label.heading.amount' | translate}}</th>
+                                                    <th>{{'label.heading.loanpurpose' | translate}}</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                <tr dir-paginate="loan in loanPendingIcReviewLevelNineData | filter:filterText1 | itemsPerPage:itemsPerPage"
+                                                    pagination-id="icLevelNine">
+                                                    <td><input type="checkbox" ng-model="loanTemplate[loan.id]"></td>
+                                                    <td class="pointer"><a href='#/viewclient/{{loan.clientId}}'>{{loan.clientName}}</a></td>
+                                                    <td class="pointer"><a href='#/viewloanaccount/{{loan.id}}'>{{loan.loanProductName}}({{loan.accountNo}})</a></td>
+                                                    <td class="pointer">{{loan.principal | number}}</td>
+                                                    <td class="pointer">{{loan.loanPurposeName}}</td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="text-center">
+                                    <dir-pagination-controls pagination-id="icLevelNine"
+                                                             boundary-links="true"
+                                                             template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html"/>
+                                </div>
+                            </div>
+                        </uib-tab>
+
+                        <!-- IC Review Level Ten -->
+                        <uib-tab data-ng-show="isExtendLoanLifeCycleConfig && isIcLevelConfigured(10)" heading="{{'label.heading.icReviewLevelTen' | translate}}" has-permission='READ_LOANICREVIEWDECISIONLEVELTEN'>
+                            <div class="head-affix">
+                                <table class="table condensed-table">
+                                    <thead>
+                                    <tr>
+                                        <th>
+                                            <input ng-autofocus="true" ng-model="filterText1" type="text"
+                                                   class="input-sm form-control"
+                                                   placeholder="{{'label.input.filterbyname' | translate}}">
+                                        </th>
+                                        <th>
+                                            <button type="button" class="btn btn-success" data-ng-click="approveLoan()"
+                                                    has-permission='ACCEPT_LOANICREVIEWDECISIONLEVELTEN'><i class="fa fa-check"></i>&nbsp;&nbsp;{{'label.button.approve'
+                                                | translate}}
+                                            </button>
+                                        </th>
+                                    </tr>
+                                    </thead>
+                                </table>
+                            </div>
+                            <div>
+                                <table class="table condensed-table">
+                                    <tr>
+                                        <td>
+                                            <table class="table condensed-table">
+                                                <thead>
+                                                <tr class="graybg">
+                                                    <th><input type="checkbox"/></th>
+                                                    <th>{{'label.heading.client' | translate}}</th>
+                                                    <th>{{'label.heading.loan' | translate}}</th>
+                                                    <th>{{'label.heading.amount' | translate}}</th>
+                                                    <th>{{'label.heading.loanpurpose' | translate}}</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                <tr dir-paginate="loan in loanPendingIcReviewLevelTenData | filter:filterText1 | itemsPerPage:itemsPerPage"
+                                                    pagination-id="icLevelTen">
+                                                    <td><input type="checkbox" ng-model="loanTemplate[loan.id]"></td>
+                                                    <td class="pointer"><a href='#/viewclient/{{loan.clientId}}'>{{loan.clientName}}</a></td>
+                                                    <td class="pointer"><a href='#/viewloanaccount/{{loan.id}}'>{{loan.loanProductName}}({{loan.accountNo}})</a></td>
+                                                    <td class="pointer">{{loan.principal | number}}</td>
+                                                    <td class="pointer">{{loan.loanPurposeName}}</td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="text-center">
+                                    <dir-pagination-controls pagination-id="icLevelTen"
                                                              boundary-links="true"
                                                              template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html"/>
                                 </div>
@@ -946,6 +1230,25 @@
                                 </div>
                             </div>
                         </uib-tab>
+                        <!-- Modal for disbursement rejection -->
+                        <script type="text/ng-template" id="disbursementrejection.html">
+                            <div class="modal-header silver">
+                                <h3 class="bolder">{{'label.heading.confirm.reject' | translate}}</h3>
+                            </div>
+                            <div class="modal-body">
+                                <api-validate></api-validate>
+                                <br>
+                                <label>{{'label.input.note' | translate}}</label>
+                                <textarea ng-model="reason" class="form-control" rows="3"></textarea>
+                                <br>
+                                <button class="btn btn-default" ng-click="cancel()">
+                                    {{'label.button.cancel' | translate}}
+                                </button>
+                                <button class="btn btn-danger" ng-click="confirm()">
+                                    {{'label.button.confirm' | translate}}
+                                </button>
+                            </div>
+                        </script>
                         <uib-tab heading="{{'label.heading.loandisbursal' | translate}}" has-permission='READ_LOAN'>
                             <div class="head-affix">
                                 <table class="table condensed-table">
@@ -961,6 +1264,12 @@
                                                     has-permission='APPROVE_LOAN'><i class="fa fa-check"></i>&nbsp;&nbsp;{{'label.button.disburse'
                                                 | translate}}
                                             </button>
+                                            <button type="button"
+                                                    class="btn btn-danger"
+                                                    data-ng-click="rejectPreDisbursement()"
+                                                    has-permission='APPROVE_LOAN'>
+                                                <i class="fa fa-times"></i>&nbsp;&nbsp;{{'label.button.reject' | translate}}
+                                            </button>
                                         </th>
                                     </tr>
                                     </thead>
@@ -968,7 +1277,7 @@
                             </div>
                             <script type="text/ng-template" id="disburseloan.html">
                                 <div class="modal-header silver">
-                                    <h3 class="bolder">{{'label.heading.rescheduleloan' | translate}}</h3>
+                                    <h3 class="bolder">{{'label.heading.loandisbursal' | translate}}</h3>
                                 </div>
                                 <div class="modal-body">
                                     <api-validate></api-validate>
@@ -976,41 +1285,214 @@
                                     <button class="btn btn-default" ng-click="cancel()">{{'label.button.cancel' |
                                         translate}}
                                     </button>
-                                    <button class="btn btn-primary" ng-click="disburse()">{{'label.button.confirm' |
+                                    <button class="btn btn-primary" ng-click="confirm()">{{'label.button.confirm' |
                                         translate}}
                                     </button>
                                 </div>
                             </script>
+                            <div ng-repeat="office in offices">
+                                <table class="table condensed-table">
+                                    <tr ng-show="office.awaitingDisbursalLoans.length > 0">
+                                        <td><strong>{{office.name}}</strong></td>
+                                    </tr>
+                                    <tr ng-show="office.awaitingDisbursalLoans.length > 0">
+                                        <td>
+                                            <table class="table condensed-table">
+                                                <thead>
+                                                <tr class="graybg">
+                                                    <th>
+                                                        <input type="checkbox"
+                                                               ng-click="loanDisbursalAllCheckBoxesClicked(office)"
+                                                               ng-checked="loanDisbursalAllCheckBoxesMet(office)"/>
+                                                    </th>
+                                                    <th>{{'label.heading.client' | translate}}</th>
+                                                    <th>{{'label.heading.loanaccountnum' | translate}}</th>
+                                                    <th>{{'label.heading.loanproduct' | translate}}</th>
+                                                    <th>{{'label.heading.principal' | translate}}</th>
+                                                </tr>
+                                                </thead>
+                                                    <tbody>
+                                                    <tr dir-paginate="loan in office.awaitingDisbursalLoans | filter:filterText2 | itemsPerPage:itemsPerPage"
+                                                        pagination-id="'loanDisbursal_' + $index">
+                                                        <td><input type="checkbox" ng-model="loanDisbursalTemplate[loan.id]"></td>
+                                                        <td><a href="#/viewclient/{{loan.clientId}}">{{loan.clientName}}</a></td>
+                                                        <td><a href="#/viewloanaccount/{{loan.id}}">{{loan.accountNo}}</a></td>
+                                                        <td><a href="#/viewloanaccount/{{loan.id}}">{{loan.loanProductName}}</a></td>
+                                                        <td>{{loan.principal | number}}</td>
+                                                    </tr>
+                                                    </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div class="text-center">
+                                    <dir-pagination-controls pagination-id="'loanDisbursal_' + $index"
+                                                             boundary-links="true"
+                                                             template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html"/>
+                                </div>
+                            </div>
+                        </uib-tab>
+                        <uib-tab heading="{{'label.heading.disbursementapproval' | translate}}" has-permission='READ_LOAN'>
+                            <div class="head-affix">
+                                <table class="table condensed-table">
+                                    <thead>
+                                    <tr>
+                                        <th>
+                                            <input ng-autofocus="true"
+                                                   ng-model="filterTextDisbursementApproval"
+                                                   type="text"
+                                                   class="input-sm form-control"
+                                                   placeholder="{{'label.input.filterbyname' | translate}}">
+                                        </th>
+                                        <th>
+                                            <button type="button"
+                                                    class="btn btn-success"
+                                                    data-ng-click="approveDisbursement()"
+                                                    has-permission='APPROVE_LOAN'>
+                                                <i class="fa fa-check"></i>&nbsp;&nbsp;{{'label.button.approve' | translate}}
+                                            </button>
+                                            &nbsp;
+                                            <button type="button"
+                                                    class="btn btn-danger"
+                                                    data-ng-click="rejectDisbursement()"
+                                                    has-permission='APPROVE_LOAN'>
+                                                <i class="fa fa-times"></i>&nbsp;&nbsp;{{'label.button.reject' | translate}}
+                                            </button>
+                                        </th>
+                                    </tr>
+                                    </thead>
+                                </table>
+                            </div>
+
+                            <!-- Modal for disbursement approval -->
+                            <script type="text/ng-template" id="disbursementapproval.html">
+                                <div class="modal-header silver">
+                                    <h3 class="bolder">{{'label.heading.disbursementapproval' | translate}}</h3>
+                                </div>
+                                <div class="modal-body">
+                                    <api-validate></api-validate>
+                                    <br>
+                                    <button class="btn btn-default" ng-click="cancel()">
+                                        {{'label.button.cancel' | translate}}
+                                    </button>
+                                    <button class="btn btn-primary" ng-click="confirm()">
+                                        {{'label.button.confirm' | translate}}
+                                    </button>
+                                </div>
+                            </script>
+                            <!-- Grand total (far right) -->
+                            <div class="row" style="margin-top: 12px;">
+                                <div class="col-xs-12 text-right">
+                                    <strong>{{ 'label.grand.total.netdisbursement' | translate }}:</strong>
+                                    {{ grandTotalDisbursementNet | number:2 }}
+                                </div>
+                            </div>
+
+                            <!-- Grouped by Office (like loan approval tab) -->
+                            <div ng-repeat="office in offices">
+                                <table class="table condensed-table">
+                                    <tr ng-show="office.disbursementLoans.length > 0">
+                                        <td colspan="8">
+                                            <strong>{{office.name}}</strong>
+                                            <span class="pull-right">
+                                                <strong>{{'label.total.netdisbursement' | translate}}:</strong>
+                                                {{office.totalDisbursementNet | number:2}}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr ng-show="office.disbursementLoans.length > 0">
+                                        <td>
+                                            <table class="table condensed-table">
+                                                <thead>
+                                                <tr class="graybg">
+                                                    <th>
+                                                        <input type="checkbox"
+                                                               ng-click="disbursementApprovalAllCheckBoxesClicked(office)"
+                                                               ng-checked="disbursementApprovalAllCheckBoxesMet(office)"/>
+                                                    </th>
+                                                    <th>{{'label.heading.clientuid' | translate}}</th>
+                                                    <th>{{'label.heading.clientname' | translate}}</th>
+                                                    <th>{{'label.heading.loanaccountnum' | translate}}</th>
+                                                    <th>{{'label.heading.principal' | translate}}</th>
+                                                    <th>{{'label.heading.netdisbursement' | translate}}</th>
+                                                    <th>{{'label.heading.paymenttype' | translate}}</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                <tr dir-paginate="loan in office.disbursementLoans | filter:filterTextDisbursementApproval | itemsPerPage:itemsPerPage"
+                                                    pagination-id="'disbapp_' + $index">
+                                                    <td>
+                                                        <input type="checkbox" ng-model="disbursementApprovalSelected[loan.id]">
+                                                    </td>
+                                                    <td>{{loan.clientUid}}</td>
+                                                    <td class="pointer">
+                                                        <a href="#/viewclient/{{loan.clientId}}">{{loan.clientName}}</a>
+                                                    </td>
+                                                    <td class="pointer">
+                                                        <a href="#/viewloanaccount/{{loan.id}}">{{loan.accountNo}}</a>
+                                                    </td>
+                                                    <td>{{loan.principal | number}}</td>
+                                                    <td>{{loan.expectedNetDisbursalAmount | number}}</td>
+                                                    <td>{{loan.paymentType.name}}</td>
+                                                </tr>
+                                                </tbody>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+
+                                <div class="text-center">
+                                    <dir-pagination-controls pagination-id="'disbapp_' + $index"
+                                                             boundary-links="true"
+                                                             template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html">
+                                    </dir-pagination-controls>
+                                </div>
+                            </div>
+                        </uib-tab>
+                        <uib-tab heading="{{'label.heading.pendinghistoricalcorrections' | translate}}"
+                                 has-permission='READ_HISTORICALPENALTYWAIVER' select="getPendingHistoricalCorrections()">
                             <div>
                                 <table class="table condensed-table">
                                     <thead>
                                     <tr class="graybg">
-                                        <th><input type="checkbox" ng-click="loanDisbursalAllCheckBoxesClicked()"
-                                                   ng-checked="loanDisbursalAllCheckBoxesMet()"/></th>
-                                        <th>{{'label.heading.client' | translate}}</th>
+                                        <th>{{'label.input.correctionreference' | translate}}</th>
                                         <th>{{'label.heading.loanaccountnum' | translate}}</th>
-                                        <th>{{'label.heading.loanproduct' | translate}}</th>
-                                        <th>{{'label.heading.principal' | translate}}</th>
+                                        <th>{{'label.input.amount' | translate}}</th>
+                                        <th>{{'label.input.waivereffectivedate' | translate}}</th>
+                                        <th>{{'label.input.reason' | translate}}</th>
+                                        <th></th>
                                     </tr>
                                     </thead>
                                     <tbody>
-                                    <tr dir-paginate="loan in loans | filter : {status : { waitingForDisbursal :'true' }}| filter:filterText2 | itemsPerPage: itemsPerPage"
-                                        pagination-id="loan-disbursal">
-                                        <td><input type="checkbox" ng-model="loanDisbursalTemplate[loan.id]"></td>
-                                        <td><a href="#/viewclient/{{loan.clientId}}">{{loan.clientName}}</a></td>
-                                        <td><a href="#/viewloanaccount/{{loan.id}}">{{loan.accountNo}}</a></td>
-                                        <td><a href="#/viewloanaccount/{{loan.id}}">{{loan.loanProductName}}</a></td>
-                                        <td>{{loan.principal | number}}</td>
+                                    <tr ng-repeat="waiver in pendingHistoricalCorrections">
+                                        <td>{{waiver.correctionReference}}</td>
+                                        <td><a href="#/viewloanaccount/{{waiver.loanId}}">{{waiver.loanId}}</a></td>
+                                        <td>{{waiver.waiverAmount | number:2}}</td>
+                                        <td>{{waiver.waiverEffectiveDate | DateFormat}}</td>
+                                        <td>{{waiver.reason}}</td>
+                                        <td>
+                                            <span has-permission='APPROVE_HISTORICALPENALTYWAIVER'>
+                                                <button type="button" class="btn btn-success btn-sm"
+                                                        ng-click="approveHistoricalCorrection(waiver)">
+                                                    <i class="fa fa-check"></i>&nbsp;{{'label.button.approve' | translate}}
+                                                </button>
+                                            </span>
+                                            <span has-permission='REJECT_HISTORICALPENALTYWAIVER'>
+                                                <button type="button" class="btn btn-danger btn-sm"
+                                                        ng-click="rejectHistoricalCorrection(waiver)">
+                                                    <i class="fa fa-times"></i>&nbsp;{{'label.button.reject' | translate}}
+                                                </button>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr ng-if="pendingHistoricalCorrections.length === 0">
+                                        <td colspan="6">{{'label.message.nodataavailable' | translate}}</td>
                                     </tr>
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="text-center">
-                                <dir-pagination-controls pagination-id="loan-disbursal"
-                                                         boundary-links="true"
-                                                         template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html"/>
-                            </div>
                         </uib-tab>
+
                         <uib-tab heading="{{'label.heading.rescheduleloan' | translate}}" has-permission='READ_LOAN'>
                             <div class="head-affix">
                                 <table class="table condensed-table">
@@ -1042,7 +1524,7 @@
                                     <button class="btn btn-default" ng-click="cancel()">{{'label.button.cancel' |
                                         translate}}
                                     </button>
-                                    <button class="btn btn-primary" ng-click="approveLoanReschedule()">
+                                    <button class="btn btn-primary" ng-click="confirm()">
                                         {{'label.button.confirm' | translate}}
                                     </button>
                                 </div>
