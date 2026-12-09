@@ -22580,11 +22580,20 @@ Interactive Layer
 .hpw .hpw-held { padding: 10px 12px; margin-top: 12px; background: #f5f7f8; border-radius: 4px; color: #555; font-size: 13px; }
 .hpw .hpw-sync { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; margin-top: 4px; border-top: 1px solid #eee; font-size: 13px; }
 
-.percentage-choice { display: table; width: 100%; }
-.percentage-choice > .percentage-choice-input,
-.percentage-choice > .percentage-choice-check { display: table-cell; vertical-align: middle; }
-.percentage-choice > .percentage-choice-input { width: 100%; }
-.percentage-choice > .percentage-choice-check { width: 1%; padding-left: 10px; white-space: nowrap; }
+.percentage-choice { display: flex; align-items: center; width: auto; max-width: 100%; }
+.percentage-choice > .percentage-choice-input { flex: 0 0 140px; width: 140px; max-width: 100%; }
+.percentage-choice > .percentage-choice-check { flex: 0 0 auto; width: auto; padding-left: 10px; white-space: nowrap; }
 .percentage-choice > .percentage-choice-check label { font-weight: normal; margin: 0; cursor: pointer; }
 .percentage-choice > .percentage-choice-check input { margin-right: 4px; }
 .percentage-choice > .percentage-choice-check .fa-question-circle { margin-left: 4px; }
+
+.tranche-summary { width: auto; max-width: 100%; }
+.tranche-summary td { vertical-align: middle; padding: 0 20px 10px 0; white-space: nowrap; }
+.tranche-summary td:last-child { padding-right: 0; }
+.tranche-rows { width: auto; max-width: 100%; }
+.tranche-rows th,
+.tranche-rows td { vertical-align: top; padding: 6px 16px 6px 0; }
+.tranche-rows th:last-child,
+.tranche-rows td:last-child { padding-right: 0; width: 1%; }
+.tranche-rows td > .form-control { width: 190px; }
+.tranche-rows .percentage-choice { margin-bottom: 2px; }

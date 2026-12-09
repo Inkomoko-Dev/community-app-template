@@ -75,22 +75,21 @@
 }
 
 .percentage-choice {
-  display: table;
-  width: 100%;
-}
-
-.percentage-choice > .percentage-choice-input,
-.percentage-choice > .percentage-choice-check {
-  display: table-cell;
-  vertical-align: middle;
+  display: flex;
+  align-items: center;
+  width: auto;
+  max-width: 100%;
 }
 
 .percentage-choice > .percentage-choice-input {
-  width: 100%;
+  flex: 0 0 140px;
+  width: 140px;
+  max-width: 100%;
 }
 
 .percentage-choice > .percentage-choice-check {
-  width: 1%;
+  flex: 0 0 auto;
+  width: auto;
   padding-left: 10px;
   white-space: nowrap;
 }
