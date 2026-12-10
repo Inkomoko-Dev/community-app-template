@@ -778,6 +778,41 @@
                 }
             };
 
+            scope.loadPayOffQuote = function (selectedDate) {
+                var params = {loanId: scope.accountId, command: 'payoff'};
+                if (selectedDate) {
+                    params.locale = scope.optlang.code;
+                    params.dateFormat = scope.df;
+                    params.transactionDate = selectedDate;
+                }
+                resourceFactory.loanTrxnsTemplateResource.get(params, function (data) {
+                    if (!selectedDate) {
+                        scope.paymentTypes = data.paymentTypeOptions || [];
+                        if (scope.paymentTypes.length > 0) {
+                            scope.formData.paymentTypeId = scope.paymentTypes[0].id;
+                        }
+                    }
+                    scope.payOffQuoteDate = selectedDate || dateFilter(new Date(data.date), scope.df);
+                    if (!scope.formData[scope.modelName]) {
+                        scope.formData[scope.modelName] = new Date(data.date) || new Date();
+                    }
+                    scope.writeOffAmount = data.amount;
+                    scope.formData.transactionAmount = data.amount;
+                    scope.isLoanWriteOff = true;
+                    scope.futureInterestCancelled = data.futureInterestCancelled;
+                });
+            };
+
+            scope.onPayOffDateChange = function () {
+                if (!scope.isPayOffAction || !scope.formData.transactionDate) {
+                    return;
+                }
+                var selectedDate = dateFilter(scope.formData.transactionDate, scope.df);
+                if (selectedDate !== scope.payOffQuoteDate) {
+                    scope.loadPayOffQuote(selectedDate);
+                }
+            };
+
             scope.loadWriteOffBreakdown = function (selectedDate) {
                 var params = {loanId: scope.accountId, command: 'writeoff'};
                 if (selectedDate) {
@@ -1216,20 +1251,8 @@
 
                 case "payoff":
                     scope.modelName = 'transactionDate';
-                    resourceFactory.loanTrxnsTemplateResource.get({
-                        loanId: scope.accountId,
-                        command: 'payoff'
-                    }, function (data) {
-                        scope.paymentTypes = data.paymentTypeOptions || [];
-                        if (scope.paymentTypes.length > 0) {
-                            scope.formData.paymentTypeId = scope.paymentTypes[0].id;
-                        }
-                        scope.formData[scope.modelName] = new Date(data.date) || new Date();
-                        scope.writeOffAmount = data.amount;
-                        scope.formData.transactionAmount = data.amount;
-                        scope.isLoanWriteOff = true;
-                        scope.futureInterestCancelled = data.futureInterestCancelled;
-                    });
+                    scope.isPayOffAction = true;
+                    scope.loadPayOffQuote();
                     scope.title = 'label.heading.payoffloanaccount';
                     scope.labelName = 'label.input.payoffondate';
                     scope.isTransaction = true;
@@ -2697,6 +2720,7 @@
                 scope.validateRecoveryPaymentDate();
                 scope.onDateChange();
                 scope.onWriteOffDateChange();
+                scope.onPayOffDateChange();
             });
 
 
