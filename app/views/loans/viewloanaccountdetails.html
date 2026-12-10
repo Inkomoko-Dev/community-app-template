@@ -29,6 +29,22 @@
     <div class="alert alert-warning" ng-if="crbVerificationTimedOut" role="alert">
         {{ 'label.msg.crbVerification.timeout' | translate }}
     </div>
+    <div ng-if="savedCrbReportState && savedCrbReportState !== 'denied'" aria-live="polite">
+        <p ng-if="savedCrbReportState === 'loading'">{{ 'label.msg.crbSaved.loading' | translate }}</p>
+        <p ng-if="savedCrbReportState === 'empty' && !savedCrbAttemptPending && !savedCrbAttemptFailed">
+            {{ 'label.msg.crbSaved.empty' | translate }}
+        </p>
+        <p ng-if="savedCrbAttemptPending">{{ 'label.msg.crbSaved.pending' | translate }}</p>
+        <div class="alert alert-warning" ng-if="savedCrbAttemptFailed && !savedCrbAttemptPending" role="status">
+            {{ 'label.msg.crbSaved.verificationFailed' | translate }}
+        </div>
+        <div class="alert alert-warning" ng-if="savedCrbReportState === 'error'" role="alert">
+            {{ 'label.msg.crbSaved.error' | translate }}
+            <button type="button" class="btn btn-default btn-xs" ng-click="loadSavedCrbReports()">
+                {{ 'label.msg.crbSaved.retry' | translate }}
+            </button>
+        </div>
+    </div>
     <ul class="breadcrumb">
         <li ng-show="loandetails.clientName"><a
                 ng-href="#/viewclient/{{loandetails.clientId}}">{{loandetails.clientName}}</a></li>
@@ -1882,6 +1898,10 @@
                                 <td>{{'label.heading.createdOnDate' | translate}}</td>
                                 <td><span class="padded-td">{{crbReportTransUnion.createdOnDate | DateFormat }}</span></td>
                             </tr>
+                            <tr ng-if="crbReportTransUnion.createdOnUtc">
+                                <td>{{ 'label.msg.crbSaved.recordedAt' | translate }}</td>
+                                <td>{{ crbReportTransUnion.createdOnUtc | date:'yyyy-MM-dd HH:mm:ss':'UTC' }}</td>
+                            </tr>
                             <tr data-ng-show="crbReportTransUnion.clientType == 1">
                                 <td>{{'label.heading.personalCrn' | translate}}</td>
                                 <td><span class="padded-td">{{crbReportTransUnion.personalCrn}}</span></td>
@@ -2538,7 +2558,7 @@
                             </thead>
                             <tbody>
                             <tr data-ng-show="crbReportMetrolpolIdentityVerification.id" style="color: #00205F;">
-                                <td><b>{{'label.heading.identityVerification' | translate}}</b></td>
+                                <td><b ng-if="crbReportMetrolpolIdentityVerification.id">{{'label.heading.identityVerification' | translate}}</b></td>
                                 <td></td>
                             </tr>
 
@@ -2622,7 +2642,7 @@
                                 <td>{{'label.heading.metropolReferenceNumber' | translate}}</td>
                                 <td><span class="padded-td">{{crbReportMetrolpolIdentityVerification.trxId}}</span></td>
                             </tr>
-                            <tr data-ng-show="crbReportMetrolpolIdentityVerification.createdOn">
+                            <tr ng-if="crbReportMetrolpolIdentityVerification.createdOnUtc || crbReportMetrolpolIdentityVerification.createdOn">
                                 <td>{{'label.heading.metropolCreationDate' | translate}}</td>
                                 <td><span class="padded-td">{{crbReportMetrolpolIdentityVerification.createdOn | DateFormat}}</span></td>
                             </tr>
@@ -2638,6 +2658,10 @@
                             </tr>
 
 
+                            <tr ng-if="crbReportMetrolpolIdentityVerification.metropolCrbCreditInfoEnchancedData.createdOnUtc">
+                                <td>{{ 'label.msg.crbSaved.recordedAt' | translate }}</td>
+                                <td>{{ crbReportMetrolpolIdentityVerification.metropolCrbCreditInfoEnchancedData.createdOnUtc | date:'yyyy-MM-dd HH:mm:ss':'UTC' }}</td>
+                            </tr>
                             <tr data-ng-show="crbReportMetrolpolIdentityVerification.metropolCrbCreditInfoEnchancedData.reportType">
                                 <td>{{'label.heading.creditInfoReportType' | translate}}</td>
                                 <td><span class="padded-td">{{crbReportMetrolpolIdentityVerification.metropolCrbCreditInfoEnchancedData.reportType }}</span></td>
