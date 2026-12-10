@@ -102,6 +102,7 @@
                     executionCompletedAt: data.executionCompletedAt,
                     recoveryAvailableAt: data.recoveryAvailableAt,
                     recoveryAvailable: data.recoveryAvailable === true,
+                    reviewedDueDateOverrideLoanIds: data.reviewedDueDateOverrideLoanIds || [],
                     rollbackAvailable: data.rollbackAvailable === true,
                     rejectionReason: data.rejectReason || data.rejectionReason || (rejected ? data.approvalNote : null),
                     metrics: normalizeMetrics(data),
