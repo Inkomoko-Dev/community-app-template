@@ -21,6 +21,7 @@ const context = vm.createContext({
     _: {
         extend: Object.assign,
         some: (items, predicate) => items.some(predicate),
+        uniq: items => [...new Set(items)],
         isEmpty: value => Object.keys(value).length === 0
     },
     window: { confirm: () => true }
@@ -105,6 +106,21 @@ test('requires an explicit non-root office before preview, including for a user 
     assert.equal(payloads[0].reschedulingDetails.submittedOnDate, '2026-12-07');
 });
 
+test('passes only valid, distinct reviewed due-date override IDs to preview', () => {
+    const { scope, payloads } = createController();
+    scope.formData.filters.officeId = 2;
+    for (const input of ['415781, wrong', '0', '9007199254740992', '1.5']) {
+        scope.formData.filters.reviewedDueDateOverrideLoanIdsText = input;
+        scope.runPreview();
+        assert.equal(scope.validation.reviewedDueDateOverrideLoanIds, true);
+    }
+    assert.equal(payloads.length, 0);
+
+    scope.formData.filters.reviewedDueDateOverrideLoanIdsText = '415781, 416866 415781';
+    scope.runPreview();
+    assert.deepEqual(Array.from(payloads[0].filters.reviewedDueDateOverrideLoanIds), [415781, 416866]);
+});
+
 test('shows the unfiltered preview aggregates even when execution details omit counts', () => {
     const { scope } = createController();
     scope.formData.filters.officeId = 2;
@@ -146,7 +162,10 @@ test('uses zero through 100 as the default range and sends a zero rate', () => {
     assert.deepEqual(payloads.map(payload => payload.reschedulingDetails.newInterestRate), [0, 100]);
 });
 
-function detailController({ rollbackAvailable = true, canApprove = true, totalSucceeded = 1 } = {}) {
+function detailController({
+    rollbackAvailable = true, canApprove = true, totalSucceeded = 1, reviewedDueDateOverrideLoanIds,
+    status = 'COMPLETED', recoveryAvailable = false
+} = {}) {
     const scope = { $on() {} };
     const rollbacks = [];
     const resourceFactory = {
@@ -154,7 +173,7 @@ function detailController({ rollbackAvailable = true, canApprove = true, totalSu
             get(params, success) { success({ userPermissions: { canApprove } }); }
         },
         bulkLoanRescheduleExecutionResource: {
-            get(params, success) { success({ status: 'COMPLETED', rollbackAvailable, totalSucceeded }); },
+            get(params, success) { success({ status, rollbackAvailable, totalSucceeded, reviewedDueDateOverrideLoanIds, recoveryAvailable }); },
             audit(params, success) { success([]); },
             preview(params, success) { success({ pageItems: rows, totalSucceeded }); }
         },
@@ -166,6 +185,20 @@ function detailController({ rollbackAvailable = true, canApprove = true, totalSu
         {}, {}, '', {}, () => {}, translate, previewHelper);
     return { scope, rollbacks };
 }
+
+test('shows persisted reviewed override IDs to the checker and handles older runs', () => {
+    const { scope: reviewedRun } = detailController({ reviewedDueDateOverrideLoanIds: [415781, 416866] });
+    const { scope: olderRun } = detailController();
+    assert.deepEqual(Array.from(reviewedRun.request.reviewedDueDateOverrideLoanIds), [415781, 416866]);
+    assert.deepEqual(Array.from(olderRun.request.reviewedDueDateOverrideLoanIds), []);
+});
+
+test('offers Resume for retryable failures even when no rows are still pending', () => {
+    const { scope: recoverable } = detailController({ status: 'PARTIAL_SUCCESS', recoveryAvailable: true });
+    const { scope: permanentFailure } = detailController({ status: 'FAILED' });
+    assert.equal(recoverable.canRecoverExecution(), true);
+    assert.equal(permanentFailure.canRecoverExecution(), false);
+});
 
 test('offers rollback only for a run with successful updates when the API and permissions allow it', () => {
     for (const [options, available] of [
