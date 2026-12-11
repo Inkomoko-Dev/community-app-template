@@ -17,45 +17,30 @@
 
             function prepareTrancheOverrides(formData) {
                 scope.multiDisburseLoan = scope.productAllowsMultiDisburse === true && formData.multiDisburseLoan === true;
-                formData.multiDisburseLoan = scope.multiDisburseLoan;
-                if (!scope.multiDisburseLoan) {
-                    formData.disbursementData = [];
-                    formData.firstInstallmentPrincipal = null;
-                    formData.firstInstallmentAsPercentage = null;
-                    formData.tranchePrincipalPercentages = null;
-                    formData.previousTrancheRepaidPercentage = null;
-                    formData.previousTrancheThresholdAsPercentage = null;
-                    formData.maxOutstandingLoanBalance = null;
-                    delete formData.firstTrancheAmount;
-                    delete formData.firstTrancheAsPercentage;
-                    return;
-                }
-                formData.maxOutstandingLoanBalance = null;
-                formData.firstInstallmentPrincipal = blankTrancheValue(formData.firstInstallmentPrincipal);
-                formData.firstInstallmentAsPercentage = formData.firstInstallmentPrincipal === null ? null : formData.firstInstallmentAsPercentage === true;
-                formData.tranchePrincipalPercentages = null;
-                formData.previousTrancheRepaidPercentage = blankTrancheValue(formData.previousTrancheRepaidPercentage);
+                // inkomoko-prod CBS does not whitelist CGLT-827 loan-application tranche knobs yet.
+                // Passing them (even as null) fails with "parameter ... is not supported".
+                // Keep only disbursementData for multi-tranche; omit the rest on every submit.
+                delete formData.multiDisburseLoan;
+                delete formData.firstInstallmentPrincipal;
+                delete formData.firstInstallmentAsPercentage;
+                delete formData.tranchePrincipalPercentages;
+                delete formData.previousTrancheRepaidPercentage;
                 delete formData.previousTrancheThresholdAsPercentage;
+                delete formData.maxOutstandingLoanBalance;
                 delete formData.firstTrancheAmount;
                 delete formData.firstTrancheAsPercentage;
+                if (!scope.multiDisburseLoan) {
+                    formData.disbursementData = [];
+                    return;
+                }
                 if (formData.disbursementData) {
                     var row;
                     for (row = 0; row < formData.disbursementData.length; row++) {
-                        formData.disbursementData[row].principalAsPercentage = formData.disbursementData[row].principalAsPercentage === true;
-                        if (!formData.disbursementData[row].principalAsPercentage) {
-                            formData.disbursementData[row].principalPercentage = null;
-                        } else {
-                            formData.disbursementData[row].principalPercentage = blankTrancheValue(
-                                formData.disbursementData[row].principalPercentage);
-                        }
-                        if (row === 0) {
-                            formData.disbursementData[row].previousTrancheRepaidMinimum = null;
-                            formData.disbursementData[row].previousTrancheRepaidAsPercentage = null;
-                        } else {
-                            formData.disbursementData[row].previousTrancheRepaidAsPercentage = formData.disbursementData[row].previousTrancheRepaidAsPercentage === true;
-                            formData.disbursementData[row].previousTrancheRepaidMinimum = blankTrancheValue(
-                                formData.disbursementData[row].previousTrancheRepaidMinimum);
-                        }
+                        // Nested CGLT-827 tranche fields are also unknown on prod CBS.
+                        delete formData.disbursementData[row].principalAsPercentage;
+                        delete formData.disbursementData[row].principalPercentage;
+                        delete formData.disbursementData[row].previousTrancheRepaidMinimum;
+                        delete formData.disbursementData[row].previousTrancheRepaidAsPercentage;
                     }
                 }
             }
