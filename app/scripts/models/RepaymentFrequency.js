@@ -7,6 +7,15 @@
     ];
     var CUSTOM = { code: 'CUSTOM', value: 'Custom', repaymentEvery: null, repaymentFrequencyType: null };
     var TYPE_NAMES = { Days: 0, Weeks: 1, Months: 2, Years: 3 };
+    var TYPE_LABELS = ['Days', 'Weeks', 'Months', 'Years'];
+
+    function parseInstallmentCount(value) {
+        if (!/^\d+$/.test(String(value).trim())) {
+            return NaN;
+        }
+        var count = Number(value);
+        return Number.isSafeInteger(count) ? count : NaN;
+    }
 
     mifosX.models = _.extend(module, {
         RepaymentFrequency: {
@@ -98,7 +107,7 @@
                     resolvedType = this.resolveTypeId(typeValue);
                 }
                 var code = this.codeFrom(every, resolvedType);
-                if (code !== 'CUSTOM') {
+                if (code && code !== 'CUSTOM') {
                     return _.find(this.presets, function (item) {
                         return item.code === code;
                     }).value;
@@ -107,6 +116,7 @@
                 if (!unit && typeof typeId === 'object' && typeId && typeId.value) {
                     unit = typeId.value;
                 }
+                unit = unit || TYPE_LABELS[resolvedType];
                 if (every && unit) {
                     return every + ' ' + unit;
                 }
@@ -121,15 +131,63 @@
                     formData.numberOfRepayments = term / every;
                 }
             },
-            validate: function (formData, hasLoanTerm) {
+            syncTermFromInstallments: function (formData) {
+                var installments = parseInstallmentCount(formData.numberOfRepayments);
                 var every = parseInt(formData.repaymentEvery, 10);
                 var freqType = this.resolveTypeId(formData.repaymentFrequencyType);
-                var numberOfRepayments = parseInt(formData.numberOfRepayments, 10);
+                var termType = this.resolveTypeId(formData.loanTermFrequencyType);
+                if (freqType === MONTHS && termType === MONTHS && installments > 0 && every > 0) {
+                    formData.loanTermFrequency = installments * every;
+                }
+            },
+            productBounds: function (product) {
+                var min = product ? parseInt(product.minNumberOfRepayments, 10) : NaN;
+                var max = product ? parseInt(product.maxNumberOfRepayments, 10) : NaN;
+                return {
+                    min: isNaN(min) ? null : min,
+                    max: isNaN(max) ? null : max
+                };
+            },
+            isFixedNumberOfRepayments: function (product) {
+                var bounds = this.productBounds(product);
+                return bounds.min !== null && bounds.max !== null && bounds.min === bounds.max;
+            },
+            validateProductBounds: function (numberOfRepayments, product) {
+                if (isNaN(numberOfRepayments)) {
+                    return null;
+                }
+                var bounds = this.productBounds(product);
+                if (bounds.min !== null && bounds.max !== null) {
+                    if (numberOfRepayments < bounds.min || numberOfRepayments > bounds.max) {
+                        return 'Number of repayments must be between ' + bounds.min + ' and ' + bounds.max + '.';
+                    }
+                    return null;
+                }
+                if (bounds.min !== null && numberOfRepayments < bounds.min) {
+                    return 'Number of repayments must be at least ' + bounds.min + '.';
+                }
+                if (bounds.max !== null && numberOfRepayments > bounds.max) {
+                    return 'Number of repayments must be at most ' + bounds.max + '.';
+                }
+                return null;
+            },
+            validate: function (formData, hasLoanTerm, product) {
+                var every = parseInt(formData.repaymentEvery, 10);
+                var freqType = this.resolveTypeId(formData.repaymentFrequencyType);
+                var numberOfRepayments = freqType === MONTHS
+                    ? parseInstallmentCount(formData.numberOfRepayments)
+                    : parseInt(formData.numberOfRepayments, 10);
+                if (freqType === MONTHS && isNaN(numberOfRepayments)) {
+                    return 'Enter a whole number of repayments greater than zero.';
+                }
                 if (!isNaN(numberOfRepayments) && numberOfRepayments < 1) {
                     return 'Number of installments must be at least 1.';
                 }
                 if (freqType !== MONTHS || isNaN(every)) {
                     return null;
+                }
+                if (numberOfRepayments <= Number(formData.graceOnPrincipalPayment || 0)) {
+                    return 'Number of repayments must exceed the principal grace period.';
                 }
                 var termMonths;
                 if (hasLoanTerm) {
@@ -145,6 +203,12 @@
                 } else {
                     termMonths = numberOfRepayments * every;
                 }
+                if (hasLoanTerm && this.isFixedNumberOfRepayments(product)) {
+                    var requiredTerm = this.productBounds(product).min * every;
+                    if (termMonths !== requiredTerm) {
+                        return 'Loan term must be ' + requiredTerm + ' months for this fixed repayment count.';
+                    }
+                }
                 if (every === 3 && termMonths < 3) {
                     return 'For quarterly repayments, loan term must be at least 3 months.';
                 }
@@ -156,37 +220,88 @@
                         + (every === 3 ? 'quarterly' : 'semi-annual')
                         + ' repayments, loan term must be a multiple of ' + every + ' months.';
                 }
-                return null;
+                return this.validateProductBounds(numberOfRepayments, product);
             },
             bindTo: function (scope, formData) {
                 var self = this;
                 var data = formData || scope.formData;
+                var productFromScope = function () {
+                    return (scope.loanaccountinfo || {}).product;
+                };
                 scope.repaymentFrequencyPresets = this.presetsFor(data);
                 scope.repaymentFrequencyPreset = this.codeFrom(data.repaymentEvery, data.repaymentFrequencyType);
+                scope.repaymentFrequencySelection = { preset: scope.repaymentFrequencyPreset };
                 scope.repaymentFrequencyTooltipKey = this.tooltipKey(scope.repaymentFrequencyPreset);
-                scope.onRepaymentFrequencyPresetChange = function () {
+                scope.repaymentFrequencyError = this.validate(data, !!data.loanTermFrequency, productFromScope());
+                scope.isNumberOfRepaymentsFixed = function () {
+                    return self.isFixedNumberOfRepayments(productFromScope());
+                };
+                scope.onRepaymentFrequencyPresetChange = function (preset) {
+                    if (arguments.length) {
+                        scope.repaymentFrequencyPreset = preset;
+                        scope.previewRepayment = false;
+                    }
                     if (!scope.repaymentFrequencyPreset) {
                         data.repaymentEvery = null;
                         data.repaymentFrequencyType = null;
                         scope.repaymentFrequencyError = null;
                         return;
                     }
+                    var previousCount = data.numberOfRepayments;
                     var previousEvery = data.repaymentEvery;
                     var previousType = data.repaymentFrequencyType;
                     self.apply(data, scope.repaymentFrequencyPreset);
-                    self.preserveImpliedTerm(data, previousEvery, previousType);
                     scope.repaymentFrequencyTooltipKey = self.tooltipKey(scope.repaymentFrequencyPreset);
-                    if (data.loanTermFrequency) {
-                        self.syncInstallmentsFromTerm(data);
+                    var product = productFromScope();
+                    if (scope.repaymentFrequencyPreset !== 'CUSTOM' &&
+                            self.resolveTypeId(data.repaymentFrequencyType) === MONTHS &&
+                            self.isFixedNumberOfRepayments(product)) {
+                        data.numberOfRepayments = self.productBounds(product).min;
+                        data.loanTermFrequencyType = MONTHS;
+                        self.syncTermFromInstallments(data);
+                        scope.repaymentFrequencyError = self.validate(data, true, product);
+                        return;
                     }
-                    scope.repaymentFrequencyError = self.validate(data, !!data.loanTermFrequency);
+                    self.preserveImpliedTerm(data, previousEvery, previousType);
+                    if (data.loanTermFrequency) {
+                        var term = parseInt(data.loanTermFrequency, 10);
+                        var every = parseInt(data.repaymentEvery, 10);
+                        var termType = self.resolveTypeId(data.loanTermFrequencyType);
+                        var freqType = self.resolveTypeId(data.repaymentFrequencyType);
+                        if (termType === MONTHS && freqType === MONTHS && term > 0 && every > 0 && (term % every) === 0) {
+                            self.syncInstallmentsFromTerm(data);
+                        } else {
+                            self.syncTermFromInstallments(data);
+                        }
+                    }
+                    if (scope.repaymentFrequencyPreset !== 'CUSTOM' &&
+                            self.resolveTypeId(data.repaymentFrequencyType) === MONTHS &&
+                            self.resolveTypeId(data.loanTermFrequencyType) === MONTHS &&
+                            data.numberOfRepayments <= Number(data.graceOnPrincipalPayment || 0) &&
+                            previousCount > Number(data.graceOnPrincipalPayment || 0)) {
+                        data.numberOfRepayments = previousCount;
+                        self.syncTermFromInstallments(data);
+                    }
+                    scope.repaymentFrequencyError = self.validate(data, !!data.loanTermFrequency, product);
                 };
                 scope.onLoanTermOrFrequencyChange = function () {
-                    self.syncInstallmentsFromTerm(data);
-                    scope.repaymentFrequencyError = self.validate(data, !!data.loanTermFrequency);
+                    if (!scope.isNumberOfRepaymentsFixed()) {
+                        self.syncInstallmentsFromTerm(data);
+                    }
+                    if (scope.previewRepayment) {
+                        scope.previewRepayment = false;
+                    }
+                    scope.repaymentFrequencyError = self.validate(data, !!data.loanTermFrequency, productFromScope());
+                };
+                scope.onNumberOfRepaymentsChange = function () {
+                    self.syncTermFromInstallments(data);
+                    if (scope.previewRepayment) {
+                        scope.previewRepayment = false;
+                    }
+                    scope.repaymentFrequencyError = self.validate(data, !!data.loanTermFrequency, productFromScope());
                 };
                 scope.assertRepaymentFrequencyValid = function (hasLoanTerm) {
-                    scope.repaymentFrequencyError = self.validate(data, hasLoanTerm);
+                    scope.repaymentFrequencyError = self.validate(data, hasLoanTerm, productFromScope());
                     return !scope.repaymentFrequencyError;
                 };
             }

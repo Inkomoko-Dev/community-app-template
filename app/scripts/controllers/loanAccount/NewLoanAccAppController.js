@@ -363,6 +363,10 @@
                 scope.previewRepayment =  !scope.previewRepayment;
             };
 
+            scope.canLeaveLoanTerms = function () {
+                return scope.assertRepaymentFrequencyValid && scope.assertRepaymentFrequencyValid(true);
+            };
+
             scope.previewClientLoanAccInfo = function () {
                 scope.previewRepayment = false;
                 scope.charges = scope.loanaccountinfo.charges || [];
@@ -375,9 +379,9 @@
                 }
 
                 var trancheProduct = scope.loanaccountinfo.product || {};
-                scope.productAllowsMultiDisburse = trancheProduct.multiDisburseLoan === true || (trancheProduct.multiDisburseLoan == null && scope.loanaccountinfo.multiDisburseLoan === true);
-                scope.formData.multiDisburseLoan = scope.productAllowsMultiDisburse;
-                scope.multiDisburseLoan = scope.formData.multiDisburseLoan;
+                scope.productAllowsMultiDisburse = trancheProduct.multiDisburseLoan === true;
+                scope.formData.multiDisburseLoan = false;
+                scope.multiDisburseLoan = false;
                 scope.formData.productId = scope.loanaccountinfo.loanProductId;
                 scope.loanProductName = scope.loanaccountinfo.loanProductName;
                 scope.formData.fundId = scope.loanaccountinfo.fundId;

@@ -1,9 +1,16 @@
 (function (module) {
-    // Survives a route change inside the app. A browser refresh clears it, so the button starts enabled again.
+    // Handles same-page and in-app duplicate clicks while CBS tracks attempts across sessions.
     var crbVerificationInFlight = {};
     var crbVerificationTimeoutNotice = {};
     // Configurable wait before the verification button is released. The bureau call itself is not cancelled.
     var CRB_VERIFICATION_TIMEOUT_MS = 60000;
+    var CRB_REPORT_POLL_MS = 3000;
+    var CRB_VERIFICATION_RESOURCES = {
+        rwanda: 'verifyLoanOnTransUnionRwanda',
+        kenya: 'verifyLoanOnMetropolKenya',
+        kenyaEnhanced: 'verifyLoanCreditInfoEnhancedOnMetropolKenya',
+        kenyaJson: 'verifyLoanReportJsonOnMetropolKenya'
+    };
 
     mifosX.controllers = _.extend(module, {
         ViewLoanDetailsController: function (scope, routeParams, resourceFactory,paginatorService, location, route, http, $uibModal, dateFilter, API_VERSION, $sce, $rootScope, $window, interval, webStorage, localStorageService, $log) {
@@ -16,14 +23,35 @@
             scope.openTrancheReview = function () {
                 location.path('/viewloanaccount/' + routeParams.id + '/tranchereview').search('fromReview', null);
             };
+            scope.showTrancheReview = function () {
+                var status = scope.trancheMilestone && scope.trancheMilestone.status;
+                // Expired (440) and Manual review (450) both need the review actions.
+                return !!(status && (status.id === 440 || status.id === 450));
+            };
+            scope.totalTrancheDisbursed = function () {
+                var details = scope.loandetails && scope.loandetails.disbursementDetails;
+                var total = 0;
+                if (!details) {
+                    return total;
+                }
+                for (var i = 0; i < details.length; i++) {
+                    if (details[i].actualDisbursementDate != null) {
+                        var principal = Number(String(details[i].principal == null ? 0 : details[i].principal).replace(/,/g, ''));
+                        total += isNaN(principal) ? 0 : principal;
+                    }
+                }
+                return total;
+            };
             scope.date = {};
             scope.date.payDate = new Date();
             scope.hideAccrualTransactions = false;
             scope.isHideAccrualsCheckboxChecked = true;
             scope.loandetails = [];
-            // The automated credit decision of this application: the card on the page reports it, and the buttons and the
-            // "Automated Credit Decision" tab follow it.
+            // The automated credit decision of this application: isolated per loanId so rapid navigation never leaks stale data.
             scope.creditDecision = null;
+            scope.creditDecisionLoading = false;
+            scope.creditDecisionError = false;
+            var creditDecisionReqNo = 0;
             var creditDecisionButtonsOf = null;
             var creditDecisionBaseButtons = null;
             function applyCreditDecisionButtons() {
@@ -40,9 +68,37 @@
                     !!(scope.loandetails && scope.loandetails.isExtendLoanLifeCycleConfig));
             }
             scope.$on('creditDecisionLoaded', function (event, data) {
+                if (data && String(data.loanId) !== String(routeParams.id)) {
+                    return;
+                }
                 scope.creditDecision = data;
+                scope.creditDecisionError = false;
                 applyCreditDecisionButtons();
             });
+            scope.reloadCreditDecision = function () {
+                var targetLoanId = routeParams.id;
+                if (!targetLoanId) {
+                    return;
+                }
+                var mine = ++creditDecisionReqNo;
+                // clear what was shown before: an assessment of another loan, or an earlier state of this one, must not show while this loads
+                scope.creditDecision = null;
+                scope.creditDecisionLoading = true;
+                scope.creditDecisionError = false;
+                resourceFactory.creditDecisionLoanResource.get({loanId: targetLoanId}, function (data) {
+                    if (mine !== creditDecisionReqNo || String(routeParams.id) !== String(targetLoanId)) {
+                        return;
+                    }
+                    scope.creditDecision = data;
+                    scope.creditDecisionLoading = false;
+                    applyCreditDecisionButtons();
+                }, function () {
+                    if (mine === creditDecisionReqNo && String(routeParams.id) === String(targetLoanId)) {
+                        scope.creditDecisionLoading = false;
+                        scope.creditDecisionError = true;
+                    }
+                });
+            };
             scope.$watch('buttons', applyCreditDecisionButtons);
             scope.creditDecisionHasRecord = function () {
                 return !!window.CreditDecisionLoan && window.CreditDecisionLoan.hasRecord(scope.creditDecision);
@@ -64,8 +120,62 @@
             scope.crbReportMetrolpolIdentityVerification = null;
             scope.isCrbVerificationInProgress = false;
             scope.crbVerificationTimedOut = false;
+            scope.savedCrbReportState = null;
+            scope.savedCrbAttemptPending = false;
+            scope.savedCrbAttemptFailed = false;
             scope.crbVerificationReused = false;
             var crbLoanKey = String(routeParams.id);
+            var reportLoadSequence = 0;
+            var reportPoll;
+            var crbViewDestroyed = false;
+
+            function stopCrbReportPoll() {
+                if (reportPoll) {
+                    interval.cancel(reportPoll);
+                    reportPoll = null;
+                }
+            }
+
+            scope.loadSavedCrbReports = function (background) {
+                if (crbViewDestroyed) {
+                    return;
+                }
+                stopCrbReportPoll();
+                var sequence = ++reportLoadSequence;
+                if (!background) {
+                    scope.savedCrbReportState = 'loading';
+                }
+                resourceFactory.savedCrbReports.get({loanId: routeParams.id}, function (data) {
+                    if (crbViewDestroyed || sequence !== reportLoadSequence) {
+                        return;
+                    }
+                    scope.crbReportTransUnion = data.transUnion || null;
+                    scope.crbReportMetrolpolIdentityVerification = data.metropol || null;
+                    scope.savedCrbReportState = scope.crbReportTransUnion || scope.crbReportMetrolpolIdentityVerification ? 'saved' : 'empty';
+                    var attempts = data.attempts || [];
+                    scope.savedCrbAttemptPending = attempts.some(function (attempt) {
+                        return attempt.status === 'PENDING';
+                    });
+                    scope.savedCrbAttemptFailed = attempts.some(function (attempt) {
+                        return attempt.status === 'FAILED' || attempt.status === 'TIMED_OUT';
+                    });
+                    if (scope.savedCrbAttemptPending) {
+                        reportPoll = interval(function () { scope.loadSavedCrbReports(true); }, CRB_REPORT_POLL_MS, 1);
+                    }
+                }, function (error) {
+                    if (!crbViewDestroyed && sequence === reportLoadSequence) {
+                        var denied = error && (error.status === 401 || error.status === 403 || error.status === 404);
+                        scope.savedCrbReportState = denied ? 'denied' : 'error';
+                        scope.savedCrbAttemptPending = false;
+                        if (denied) {
+                            scope.crbReportTransUnion = null;
+                            scope.crbReportMetrolpolIdentityVerification = null;
+                            scope.savedCrbAttemptFailed = false;
+                        }
+                    }
+                });
+            };
+
             if (crbVerificationInFlight[crbLoanKey] && (Date.now() - crbVerificationInFlight[crbLoanKey].startedAt) < CRB_VERIFICATION_TIMEOUT_MS) {
                 scope.isCrbVerificationInProgress = true;
             }
@@ -109,20 +219,7 @@
                 scope.isCrbVerificationInProgress = false;
                 scope.crbVerificationTimedOut = true;
                 delete crbVerificationTimeoutNotice[crbLoanKey];
-            });
-
-            scope.$on('crbVerificationLateResult', function (event, data) {
-                if (!data || String(data.loanId) !== crbLoanKey) {
-                    return;
-                }
-                scope.crbVerificationTimedOut = false;
-                scope.crbVerificationReused = data.reused;
-                delete crbVerificationTimeoutNotice[crbLoanKey];
-                if (data.bureau === 'rwanda') {
-                    scope.getCrbReport();
-                } else {
-                    scope.crbMetropolIdentityVerification();
-                }
+                scope.loadSavedCrbReports(true);
             });
 
             function isReusedReport(data) {
@@ -134,10 +231,17 @@
                     return;
                 }
                 scope.isCrbVerificationInProgress = false;
+                if (typeof data.reused === 'boolean') {
+                    scope.crbVerificationReused = data.reused;
+                }
+                scope.loadSavedCrbReports(true);
             });
 
             scope.isCrbVerificationFrozen = function (buttonName) {
-                return scope.isCrbVerificationInProgress && (buttonName === 'button.crbVerification' || buttonName === 'button.crbVerificationKenya');
+                return (scope.isCrbVerificationInProgress || scope.savedCrbAttemptPending || scope.savedCrbReportState === 'loading') &&
+                    (buttonName === 'button.crbVerification' || buttonName === 'button.crbVerificationKenya' ||
+                     buttonName === 'button.verifyLoanCreditInfoEnhancedOnMetropolKenya' ||
+                     buttonName === 'button.verifyLoanReportJsonOnMetropolKenya');
             };
 
             function finishCrbVerification(loanKey, token, bureau, event) {
@@ -154,9 +258,9 @@
                 return true;
             }
 
-            function beginCrbVerification(accountId, bureau, onSuccess) {
+            function beginCrbVerification(accountId, bureau) {
                 var loanKey = String(accountId);
-                if (crbVerificationInFlight[loanKey]) {
+                if (crbVerificationInFlight[loanKey] || scope.savedCrbAttemptPending || scope.savedCrbReportState === 'loading') {
                     logCrbVerification(accountId, bureau, 'duplicate click ignored');
                     return;
                 }
@@ -166,17 +270,18 @@
                 scope.crbVerificationTimedOut = false;
                 logCrbVerification(accountId, bureau, 'request started');
                 armCrbVerificationTimeout(loanKey, token);
-                var resource = bureau === 'rwanda' ? resourceFactory.verifyLoanOnTransUnionRwanda : resourceFactory.verifyLoanOnMetropolKenya;
+                var resource = resourceFactory[CRB_VERIFICATION_RESOURCES[bureau]];
                 resource.post({ loanId: accountId }, function (data) {
+                    var reused = isReusedReport(data);
                     if (finishCrbVerification(loanKey, token, bureau, 'response received')) {
-                        scope.crbVerificationReused = isReusedReport(data);
-                        onSuccess();
+                        scope.crbVerificationReused = reused;
                     } else if (!crbVerificationInFlight[loanKey]) {
-                        logCrbVerification(loanKey, bureau, 'late response shown on the loan');
-                        $rootScope.$broadcast('crbVerificationLateResult', { loanId: loanKey, bureau: bureau, reused: isReusedReport(data) });
+                        $rootScope.$broadcast('crbVerificationFinished', { loanId: loanKey, reused: reused });
                     }
                 }, function () {
-                    finishCrbVerification(loanKey, token, bureau, 'error response');
+                    if (!finishCrbVerification(loanKey, token, bureau, 'error response') && !crbVerificationInFlight[loanKey]) {
+                        $rootScope.$broadcast('crbVerificationFinished', { loanId: loanKey });
+                    }
                 });
             }
 
@@ -261,6 +366,8 @@
 
             scope.$on('$destroy', function () {
                 interval.cancel(scope.interval);
+                crbViewDestroyed = true;
+                stopCrbReportPoll();
             });
 
             function normalizeDate(value) {
@@ -846,31 +953,17 @@
                         location.path('/loanaccount/' + accountId + '/rejectprepareandsigncontract');
                         break;
                     case "crbVerification":
-                        beginCrbVerification(accountId, 'rwanda', function () {
-                            scope.getCrbReport();
-                            location.path('/viewloanaccount/' + accountId);
-                        });
+                        beginCrbVerification(accountId, 'rwanda');
                         break;
-                      case "crbVerificationKenya":
-                        beginCrbVerification(accountId, 'kenya', function () {
-                            scope.crbMetropolIdentityVerification();
-                            location.path('/viewloanaccount/' + accountId);
-                        });
+                    case "crbVerificationKenya":
+                        beginCrbVerification(accountId, 'kenya');
                         break;
-                      case "verifyLoanCreditInfoEnhancedOnMetropolKenya":
-                              resourceFactory.verifyLoanCreditInfoEnhancedOnMetropolKenya.post({loanId: accountId},function (data) {
-                                   scope.crbVerificationReused = isReusedReport(data);
-                                   scope.crbMetropolIdentityVerification();
-                                   location.path('/viewloanaccount/' + accountId);
-                               });
-                              break;
-                       case "verifyLoanReportJsonOnMetropolKenya":
-                             resourceFactory.verifyLoanReportJsonOnMetropolKenya.post({loanId: accountId},function (data) {
-                                 scope.crbVerificationReused = isReusedReport(data);
-                                 scope.crbMetropolIdentityVerification();
-                                 location.path('/viewloanaccount/' + accountId);
-                              });
-                             break;
+                    case "verifyLoanCreditInfoEnhancedOnMetropolKenya":
+                        beginCrbVerification(accountId, 'kenyaEnhanced');
+                        break;
+                    case "verifyLoanReportJsonOnMetropolKenya":
+                        beginCrbVerification(accountId, 'kenyaJson');
+                        break;
                        case "generatecashflow":
                             resourceFactory.generateCashFlow.post({loanId: accountId},function (data) {
                             scope.retrieveCashFlow();
@@ -933,6 +1026,10 @@
             var fetchLoanAccountDetails = function () {
                 resourceFactory.LoanAccountResource.getLoanAccountDetails({loanId: routeParams.id, associations: 'all',exclude: 'guarantors,futureSchedule'}, function (data) {
                     scope.loandetails = data;
+                    if (scope.savedCrbReportState === null && data.clientId && data.currency &&
+                        (data.currency.code === 'RWF' || data.currency.code === 'KES')) {
+                        scope.loadSavedCrbReports();
+                    }
                     scope.reversalTransactionsByOriginalId = buildRecoveryReversalIndex(data.transactions || []);
                     scope.recoveryReversalTransactionsByOriginalId = scope.reversalTransactionsByOriginalId;
                     scope.productId = data.loanProductId;
@@ -1075,16 +1172,18 @@
 
                     scope.loanClassification = {};
                     scope.loanClassificationAudit = [];
-                    resourceFactory.loanClassificationResource.get({ loanId: routeParams.id }, function (data) {
-                        scope.loanClassification = data || {};
-                    }, function () {
-                        scope.loanClassification = {};
-                    });
-                    resourceFactory.loanClassificationAuditResource.getAll({ loanId: routeParams.id }, function (data) {
-                        scope.loanClassificationAudit = data || [];
-                    }, function () {
-                        scope.loanClassificationAudit = [];
-                    });
+                    if (scope.hasPermission('READ_LOANCLASSIFICATION')) {
+                        resourceFactory.loanClassificationResource.get({ loanId: routeParams.id }, function (data) {
+                            scope.loanClassification = data || {};
+                        }, function () {
+                            scope.loanClassification = {};
+                        });
+                        resourceFactory.loanClassificationAuditResource.getAll({ loanId: routeParams.id }, function (data) {
+                            scope.loanClassificationAudit = data || [];
+                        }, function () {
+                            scope.loanClassificationAudit = [];
+                        });
+                    }
 
                     if (scope.loandetails.charges) {
                         scope.charges = scope.loandetails.charges;
@@ -1100,98 +1199,29 @@
                     if (scope.status == "Submitted and pending approval" || scope.status == "Active" || scope.status == "Approved") {
                         scope.choice = true;
                     }
+                    var loanLifecycleButtonsWarned = false;
+                    function missingLoanLifecycleButtons() {
+                        if (!loanLifecycleButtonsWarned) {
+                            loanLifecycleButtonsWarned = true;
+                            console.warn('LoanLifecycleButtons not loaded');
+                        }
+                        return null;
+                    }
+
                     function getLoanStage(data) {
-                        if((data.isExtendLoanLifeCycleConfig == false)){
-                            return {
-                                name: "button.approve",
-                                icon: "fa fa-check",
-                                taskPermissionName: 'APPROVE_LOAN'
-                            };
-                        }else if((data.isExtendLoanLifeCycleConfig == true && (data.loanDecisionState == null || data.loanDecisionState == ""))){
-                        return {
-                            name: "button.reviewapplication",
-                            icon: "fa fa-check",
-                            taskPermissionName: 'ACCEPT_LOANAPPLICATIONREVIEW'
-                        };
-                        }else if((data.isExtendLoanLifeCycleConfig == true && (data.loanDecisionState != null && data.loanDecisionState.value == "REVIEW_APPLICATION"))){
-                        return {
-                            name: "button.duediligence",
-                            icon: "fa fa-check",
-                            taskPermissionName: 'ACCEPT_DUEDILIGENCE'
-                        };
-                        }else if((data.isExtendLoanLifeCycleConfig == true && (data.loanDecisionState != null && data.loanDecisionState.value == "DUE_DILIGENCE"))){
-                            return {
-                                name: "button.icreviewlevelone",
-                                icon: "fa fa-check",
-                                taskPermissionName: 'ACCEPT_LOANICREVIEWDECISIONLEVELONE'
-                        };
+                        var logic = window.LoanLifecycleButtons;
+                        if (!logic || !logic.getLoanStage) {
+                            return missingLoanLifecycleButtons();
                         }
-                        // Dynamic IC Review Level handling
-                        else if((data.isExtendLoanLifeCycleConfig == true && data.loanDecisionState != null &&
-                                 data.loanDecisionState.value && data.loanDecisionState.value.indexOf('IC_REVIEW_LEVEL_') === 0 &&
-                                 data.nextLoanIcReviewDecisionState && data.nextLoanIcReviewDecisionState.value &&
-                                 data.nextLoanIcReviewDecisionState.value.indexOf('IC_REVIEW_LEVEL_') === 0)){
-                            // Extract level name from next state (e.g., IC_REVIEW_LEVEL_TWO -> two)
-                            var nextLevel = data.nextLoanIcReviewDecisionState.value.replace('IC_REVIEW_LEVEL_', '').toLowerCase();
-                            return {
-                                name: "button.icreviewlevel" + nextLevel.toLowerCase(),
-                                icon: "fa fa-check",
-                                taskPermissionName: 'ACCEPT_LOANICREVIEWDECISIONLEVEL' + nextLevel.toUpperCase()
-                            };
-                        }
-                        else if((data.isExtendLoanLifeCycleConfig == true && (data.loanDecisionState != null && data.nextLoanIcReviewDecisionState.value == "PREPARE_AND_SIGN_CONTRACT" && data.loanDecisionState.value != "PREPARE_AND_SIGN_CONTRACT"))){
-                            return {
-                                name: "button.prepareandsigncontract",
-                                icon: "fa fa-check",
-                                taskPermissionName: 'ACCEPT_LOANPREPAREANDSIGNCONTRACT'
-                            };
-                        } else if(((data.isExtendLoanLifeCycleConfig == true) && (data.loanDecisionState != null && data.nextLoanIcReviewDecisionState.value == "PREPARE_AND_SIGN_CONTRACT" && data.loanDecisionState.value == "PREPARE_AND_SIGN_CONTRACT"))){
-                            return {
-                                name: "button.approve",
-                                icon: "fa fa-check",
-                                taskPermissionName: 'APPROVE_LOAN'
-                            };
-                        }else{
-                                console.log("No Options Found here . . . . ");
-                            return null;
-                                }
+                        return logic.getLoanStage(data);
                     }
 
                     function getUndoLoanStage(data) {
-                        if ((data.isExtendLoanLifeCycleConfig == true && (data.loanDecisionState != null && data.loanDecisionState.value === "REVIEW_APPLICATION"))) {
-                            return {
-                                name: "button.rejectreviewapplication",
-                                icon: "fa fa-check",
-                                taskPermissionName: 'REJECT_LOANAPPLICATIONREVIEW'
-                            };
-                        } else if ((data.isExtendLoanLifeCycleConfig == true && (data.loanDecisionState != null && data.loanDecisionState.value === "DUE_DILIGENCE"))) {
-                            return {
-                                name: "button.rejectduediligence",
-                                icon: "fa fa-check",
-                                taskPermissionName: 'REJECT_DUEDILIGENCE'
-                            };
+                        var logic = window.LoanLifecycleButtons;
+                        if (!logic || !logic.getUndoLoanStage) {
+                            return missingLoanLifecycleButtons();
                         }
-                        // Dynamic IC Review Level rejection handling
-                        else if ((data.isExtendLoanLifeCycleConfig == true && data.loanDecisionState != null &&
-                                  data.loanDecisionState.value && data.loanDecisionState.value.indexOf('IC_REVIEW_LEVEL_') === 0)) {
-                            // Extract level name from current state (e.g., IC_REVIEW_LEVEL_ONE -> one)
-                            var currentLevel = data.loanDecisionState.value.replace('IC_REVIEW_LEVEL_', '').toLowerCase();
-                            return {
-                                name: "button.rejecticreviewlevel" + currentLevel.toLowerCase(),
-                                icon: "fa fa-check",
-                                taskPermissionName: 'REJECT_LOANICREVIEWDECISIONLEVEL' + currentLevel.toUpperCase()
-                            };
-                        }
-                        else if ((data.isExtendLoanLifeCycleConfig == true && (data.loanDecisionState != null && data.loanDecisionState.value === "PREPARE_AND_SIGN_CONTRACT"))) {
-                            return {
-                                name: "button.rejectprepareandsigncontract",
-                                icon: "fa fa-check",
-                                taskPermissionName: 'REJECT_LOANPREPAREANDSIGNCONTRACT'
-                            };
-                        } else {
-                            console.log("No Options Found here . . . . ");
-                            return null;
-                        }
+                        return logic.getUndoLoanStage(data);
                     }
 
                     function getCrbActionOptions(data) {
@@ -1521,7 +1551,7 @@
                         ]
                         };
                     }
-                    if (data.status.value == "Closed (obligations met)" && (data.subStatus.value == "Foreclosed")) {
+                    if (data.status.value == "Closed (obligations met)" && data.subStatus && data.subStatus.value == "Foreclosed") {
                         scope.buttons = { singlebuttons: [
                                 {
                                     name: "button.undoforeclosure",
@@ -1544,12 +1574,6 @@
                         scope.cblpstatuses = data;
                         scope.cblpstatusactive = data.isActive;
                         scope.cbIsCreditCheckMandatory = data.isCreditCheckMandatory;
-
-                        if (data.isActive && data.currency && data.currency.code == "RWF") {
-                            scope.getCrbReport();
-                        } else if (data.isActive && data.currency && data.currency.code == "KES") {
-                            scope.crbMetropolIdentityVerification();
-                        }
                     }, function () {
                         scope.cblpstatuses = null;
                         scope.cblpstatusactive = false;
@@ -2022,21 +2046,6 @@
 
                 return true;
             };
-            scope.getCrbReport = function(){
-              resourceFactory.fetchCrbReportForTransUnion.get({loanId: routeParams.id}, function (data) {
-                  scope.crbReportTransUnion = data;
-              }, function () {
-                  scope.crbReportTransUnion = null;
-              });
-          }
-           scope.crbMetropolIdentityVerification = function(){
-            resourceFactory.crbMetropolIdentityVerification.get({loanId: routeParams.id}, function (data) {
-                scope.crbReportMetrolpolIdentityVerification = data;
-            }, function () {
-                scope.crbReportMetrolpolIdentityVerification = null;
-            });
-        }
-
         scope.retrieveCashFlow = function(){
                     resourceFactory.retrieveCashFlow.get({loanId: routeParams.id}, function (data) {
                         scope.cashFlowData = data;
@@ -2159,11 +2168,11 @@
             // New buttons for credit bureau summary and different verification types
             scope.creditBureauButton = `<div class="pull-right btn-group">
                 <a href="#/creditBureauSummary/{{loandetails.id}}/{{productId}}" ng-show="cblpstatusactive" class="btn btn-primary" ng-disabled="isCrbVerificationInProgress">{{'label.button.creditcheck' | translate}}</a>
-                <a ng-repeat="button in buttons.singlebuttons" ng-show="button.name" ng-click="clickEvent(button.name.replace('button.',''), loandetails.id)"
+                <a ng-repeat="button in buttons.singlebuttons" ng-show="button.name" ng-click="isCrbVerificationFrozen(button.name) || clickEvent(button.name.replace('button.',''), loandetails.id)"
                    class="btn btn-primary" has-permission='{{button.taskPermissionName}}' 
-                   ng-disabled="isCrbVerificationInProgress && (button.name === 'button.crbVerification' || button.name === 'button.crbVerificationKenya')">
+                   ng-disabled="isCrbVerificationFrozen(button.name)">
                         <i class="{{button.icon}} "></i>&nbsp;{{'label.' + button.name | translate}} 
-                        <i ng-show="isCrbVerificationInProgress && (button.name === 'button.crbVerification' || button.name === 'button.crbVerificationKenya')" class="fa fa-spinner fa-spin"></i>
+                        <i ng-show="isCrbVerificationFrozen(button.name)" class="fa fa-spinner fa-spin"></i>
                 </a>
             </div>`;
         }

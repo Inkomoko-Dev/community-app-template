@@ -63,7 +63,7 @@
         <div class="panel-body">
             <ul class="list-group">
                 <li class="list-group-item" ng-repeat="report in reportLinks">
-                    <a href="#{{report.path}}">{{report.name}}</a>
+                    <a ng-href="#{{report.path}}?type=Table">{{report.name}}</a>
                 </li>
             </ul>
         </div>

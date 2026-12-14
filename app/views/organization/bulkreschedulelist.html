@@ -83,7 +83,7 @@
                     <td class="text-right">{{request.totalLoansFound}}</td>
                     <td><span class="label" ng-class="statusClass(request.status)">{{statusLabel(request.status)}}</span></td>
                     <td>{{request.requestedBy || '—'}}</td>
-                    <td>{{request.requestedOn | date:'dd MMM yyyy, h:mm a'}}</td>
+                    <td>{{request.requestedOn | DateFormat:dft}}</td>
                     <td class="text-right">
                         <button type="button" class="btn btn-default btn-sm" ng-click="openRequest(request)">
                             {{'label.bulkreschedule.view' | translate}} <i class="fa fa-angle-right"></i>

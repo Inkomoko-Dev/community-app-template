@@ -70,8 +70,12 @@ test('amounts cannot be negative, counts are whole numbers, percentages and scor
     assert.equal(r.errors['GLOBAL|*|lowRiskMinScore'], 'maxScore');
     assert.equal(r.errors['GLOBAL|*|arrearsTolerance'], 'number');
     assert.equal(r.errors['COUNTRY|ETB|weightDemographics'], 'max100');
-    // an amount may have decimals and be zero
-    assert.equal(policy.validate(stateWith({'COUNTRY|KES': {maxLoanAmount: '1500.5', minLoanAmount: '0'}}), CATALOGUE, [1]).ok, true);
+    // amounts may have decimals; zero is fine for arrears, but not for the smallest loan
+    assert.equal(policy.validate(stateWith({'COUNTRY|KES': {maxLoanAmount: '1500.5', arrearsTolerance: '0'}}), CATALOGUE, [1]).ok, true);
+    assert.equal(policy.validate(stateWith({'GLOBAL|*': {minLoanAmount: '0'}}), CATALOGUE, [1]).errors['GLOBAL|*|minLoanAmount'],
+        'minLoanPositive');
+    assert.equal(policy.validate(stateWith({'COUNTRY|ETB': {minLoanAmount: '0'}}), CATALOGUE, [1]).errors['COUNTRY|ETB|minLoanAmount'],
+        'minLoanPositive');
 });
 
 test('the global knockout rules, cutoffs and weights must be set', function () {
