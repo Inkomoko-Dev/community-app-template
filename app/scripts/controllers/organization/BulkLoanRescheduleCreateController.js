@@ -256,6 +256,7 @@
                 scope.formData.filters.loanProductIds = [];
                 scope.formData.filters.loanOfficerIds = [];
                 scope.formData.filters.excludedLoans = [];
+                scope.formData.filters.reviewedDueDateOverrideLoanIdsText = '';
                 scope.loanSearch.term = '';
                 scope.excludeLookupError = '';
                 loadTemplate(scope.hasSelectedOffice() ? scope.formData.filters.officeId : null);
@@ -348,6 +349,18 @@
             };
             scope.removeExcludedLoan = function (index) { scope.formData.filters.excludedLoans.splice(index, 1); };
 
+            var reviewedDueDateOverrideLoanIds = function () {
+                var input = (scope.formData.filters.reviewedDueDateOverrideLoanIdsText || '').trim();
+                if (!input) { return []; }
+                var tokens = input.split(/[,\s]+/);
+                if (_.some(tokens, function (token) {
+                    return !/^[0-9]+$/.test(token) || Number(token) < 1 || Number(token) > 9007199254740991;
+                })) {
+                    return null;
+                }
+                return _.uniq(tokens.map(Number));
+            };
+
             var buildPayload = function () {
                 var filters = { officeId: normalizeNumber(scope.formData.filters.officeId) };
                 var details = angular.copy(scope.formData.reschedulingDetails);
@@ -362,6 +375,8 @@
                 if (scope.formData.filters.excludedLoans.length) {
                     filters.excludedLoanIds = scope.formData.filters.excludedLoans.map(function (loan) { return normalizeNumber(loan.id || loan.loanId); });
                 }
+                var reviewedLoanIds = reviewedDueDateOverrideLoanIds();
+                if (reviewedLoanIds.length) { filters.reviewedDueDateOverrideLoanIds = reviewedLoanIds; }
                 angular.forEach(['submittedOnDate', 'adjustedDueDate', 'endDate', 'carryForwardChargeDueDate'], function (field) {
                     if (details[field]) { details[field] = dateFilter(details[field], 'yyyy-MM-dd'); } else { delete details[field]; }
                 });
@@ -386,6 +401,7 @@
             scope.validateConfiguration = function () {
                 scope.validation = {};
                 if (!scope.hasSelectedOffice()) { scope.validation.officeId = true; }
+                if (reviewedDueDateOverrideLoanIds() === null) { scope.validation.reviewedDueDateOverrideLoanIds = true; }
                 var newRate = scope.formData.newInterestRate;
                 var bounds = scope.newInterestRateBounds;
                 if ((scope.rateForm && scope.rateForm.$invalid) ||

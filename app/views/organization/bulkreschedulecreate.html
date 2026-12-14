@@ -136,6 +136,15 @@
                 </ul>
             </div>
 
+            <div class="form-group" ng-class="{'has-error': validation.reviewedDueDateOverrideLoanIds}">
+                <label for="reviewedDueDateOverrideLoanIds">{{'label.bulkreschedule.reviewedoverrideids' | translate}}</label>
+                <textarea id="reviewedDueDateOverrideLoanIds" class="form-control" rows="2"
+                          ng-model="formData.filters.reviewedDueDateOverrideLoanIdsText" ng-disabled="!hasSelectedOffice()"
+                          aria-describedby="reviewedDueDateOverrideLoanIdsHelp"></textarea>
+                <p class="help-block" id="reviewedDueDateOverrideLoanIdsHelp">{{'label.bulkreschedule.reviewedoverrideids.help' | translate}}</p>
+                <p class="error" ng-if="validation.reviewedDueDateOverrideLoanIds">{{'label.bulkreschedule.reviewedoverrideids.invalid' | translate}}</p>
+            </div>
+
             <h5 class="text-muted m-t-2">{{'label.bulkreschedule.rescheduledetails' | translate}}</h5><hr>
             <div class="row">
                 <div class="col-sm-6">

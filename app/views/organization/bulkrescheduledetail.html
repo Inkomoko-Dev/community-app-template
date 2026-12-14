@@ -66,6 +66,12 @@
                 <div class="col-sm-6" ng-if="request.approvalNote"><strong>{{'label.bulkreschedule.approvalnote' | translate}}</strong><br>{{request.approvalNote}}</div>
                 <div class="col-sm-6" ng-if="request.rejectionReason"><strong>{{'label.bulkreschedule.rejectionreason' | translate}}</strong><br>{{request.rejectionReason}}</div>
             </div>
+            <div class="row m-t-1" ng-if="request.reviewedDueDateOverrideLoanIds.length">
+                <div class="col-sm-12">
+                    <strong>{{'label.bulkreschedule.reviewedoverrideids' | translate}}</strong><br>
+                    {{request.reviewedDueDateOverrideLoanIds.join(', ')}}
+                </div>
+            </div>
             <div class="row m-t-1" ng-if="request.submissionNote">
                 <div class="col-sm-12"><strong>{{'label.bulkreschedule.reason' | translate}}</strong><br>{{request.submissionNote}}</div>
             </div>
