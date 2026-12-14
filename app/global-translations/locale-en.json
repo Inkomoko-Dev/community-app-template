@@ -176,6 +176,7 @@
   "label.input.blockapplicationwhileunsettled": "Block new application while a loan is unsettled",
   "label.heading.multitranche": "Multi-tranche",
   "label.heading.trancheawaitingdisbursal": "Tranche awaiting disbursal",
+  "label.warning.multitranche.bulk.disbursement": "Multi-tranche loans cannot be disbursed in bulk from Tasks. Bulk disbursement always uses today's date. A multi-tranche loan can release only its next tranche, and only on or after that tranche's expected date. After the first tranche the loan is active, so later tranches do not appear on this list. Open the loan account to disburse a multi-tranche loan.",
   "label.heading.trancheeligibility": "Next tranche eligibility",
   "label.heading.milestonestatus": "Milestone status",
   "label.heading.eligibilitydeadline": "Eligibility deadline",

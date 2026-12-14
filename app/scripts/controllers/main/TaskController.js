@@ -1,6 +1,6 @@
 (function (module) {
     mifosX.controllers = _.extend(module, {
-        TaskController: function (scope, resourceFactory, route, dateFilter, $uibModal, location, $rootScope) {
+        TaskController: function (scope, resourceFactory, route, dateFilter, $uibModal, location, $rootScope, $translate) {
             scope.clients = [];
             scope.loans = [];
             scope.offices = [];
@@ -891,16 +891,47 @@
                 failureMessage: "Bulk loan approval failed."
             });
 
+            function loansOnOffices(listName) {
+                var loans = [];
+                (scope.offices || []).forEach(function (office) {
+                    loans = loans.concat(office[listName] || []);
+                });
+                return loans;
+            }
+
+            function warnIfMultiTrancheBulkDisbursement(loans, isSelected) {
+                var includesMultiTranche = (loans || []).some(function (loan) {
+                    return isSelected(loan) && loan.multiDisburseLoanListing;
+                });
+                if (!includesMultiTranche) {
+                    return false;
+                }
+                (scope.$root.presentUserErrors || function (errors) {
+                    scope.$root.errorStatus = null;
+                    scope.$root.errorDetails = errors;
+                })([{
+                    message: $translate.instant('label.warning.multitranche.bulk.disbursement')
+                }], null);
+                return true;
+            }
+
             // Bulk Disbursement. Fineract rejects actualDisbursementDate unless dateFormat and locale travel with it.
-            scope.disburseLoan = () => scope.openBulkActionModal({
-                actionName: 'disburse',
-                templateUrl: 'disburseloan.html',
-                template: scope.loanDisbursalTemplate,
-                command: 'disbursementpreapprovalrequest',
-                extraBody: datedCommandBody('actualDisbursementDate'),
-                successMessage: 'Bulk disbursal completed.',
-                failureMessage: 'Bulk disbursal failed.'
-            });
+            scope.disburseLoan = function () {
+                if (warnIfMultiTrancheBulkDisbursement(loansOnOffices('awaitingDisbursalLoans'), function (loan) {
+                    return scope.loanDisbursalTemplate[loan.id];
+                })) {
+                    return;
+                }
+                scope.openBulkActionModal({
+                    actionName: 'disburse',
+                    templateUrl: 'disburseloan.html',
+                    template: scope.loanDisbursalTemplate,
+                    command: 'disbursementpreapprovalrequest',
+                    extraBody: datedCommandBody('actualDisbursementDate'),
+                    successMessage: 'Bulk disbursal completed.',
+                    failureMessage: 'Bulk disbursal failed.'
+                });
+            };
 
             // Bulk Disbursement Approval
             scope.approveDisbursement = function () {
@@ -908,6 +939,14 @@
                     .filter(id => scope.disbursementApprovalSelected[id]);
 
                 if (!selectedLoanIds.length) return;
+
+                if (warnIfMultiTrancheBulkDisbursement(selectedLoanIds.map(function (id) {
+                    return scope.disbursementApprovalTemplate[id];
+                }), function () {
+                    return true;
+                })) {
+                    return;
+                }
 
                 const selectedLoans = {};
                 selectedLoanIds.forEach(id => {
@@ -974,7 +1013,7 @@
             });
         }
     });
-    mifosX.ng.application.controller('TaskController', ['$scope', 'ResourceFactory', '$route', 'dateFilter', '$uibModal', '$location', '$rootScope', mifosX.controllers.TaskController]).run(function ($log) {
+    mifosX.ng.application.controller('TaskController', ['$scope', 'ResourceFactory', '$route', 'dateFilter', '$uibModal', '$location', '$rootScope', '$translate', mifosX.controllers.TaskController]).run(function ($log) {
         $log.info("TaskController initialized");
     });
 }(mifosX.controllers || {}));

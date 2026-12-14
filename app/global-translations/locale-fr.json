@@ -153,6 +153,7 @@
 	"label.heading.loandisbursal": "Versement du prêt",
 	"label.heading.multitranche": "Multi-tranche",
 	"label.heading.trancheawaitingdisbursal": "Tranche en attente de décaissement",
+	"label.warning.multitranche.bulk.disbursement": "Les prêts à plusieurs tranches ne peuvent pas être décaissés en lot depuis les tâches. Le décaissement en lot utilise toujours la date du jour. Un prêt à plusieurs tranches ne peut libérer que sa prochaine tranche, et seulement à la date prévue de cette tranche ou après. Après la première tranche, le prêt est actif, donc les tranches suivantes n'apparaissent pas dans cette liste. Ouvrez le compte de prêt pour décaisser un prêt à plusieurs tranches.",
 	"label.input.requiremilestonesurvey": "Exiger l'enquête jalon",
 	"label.input.blockapplicationwhileunsettled": "Bloquer une nouvelle demande tant qu'un prêt n'est pas soldé",
 	"label.heading.trancheeligibility": "Éligibilité de la prochaine tranche",
