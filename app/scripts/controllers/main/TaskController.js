@@ -572,13 +572,16 @@
 
                         if (!office) {return;}
 
-                        // Awaiting Disbursal: status 200, no substatus
-                        if (loan.status.id === 200 && (!loan.subStatus || !loan.subStatus.id)) {
+                        var noSubStatus = !loan.subStatus || !loan.subStatus.id;
+                        var laterTranche = loan.status.id === 300 && loan.multiDisburseLoanListing && loan.nextTrancheNumber;
+
+                        // Awaiting Disbursal: approved loans, and active multi-tranche loans with a later tranche still waiting.
+                        if (noSubStatus && (loan.status.id === 200 || laterTranche)) {
                             office.awaitingDisbursalLoans.push(loan);
                         }
 
-                        // Disbursement Approval: status 200, substatus 300
-                        else if (loan.status.id === 200 && loan.subStatus && loan.subStatus.id === 300) {
+                        // Disbursement Approval: substatus 300, including a later tranche on an active loan.
+                        else if (loan.subStatus && loan.subStatus.id === 300 && (loan.status.id === 200 || laterTranche)) {
                             office.disbursementLoans.push(loan);
                             scope.disbursementApprovalTemplate[loan.id] = loan;
                         }
@@ -612,6 +615,8 @@
                     var searches = [
                         'l.loan_status_id = 200 AND l.loan_sub_status_id IS NULL',
                         'l.loan_status_id = 200 AND l.loan_sub_status_id = 300',
+                        'l.loan_status_id = 300 AND l.multi_disburse_loan = 1 AND l.loan_sub_status_id IS NULL AND (l.principal_disbursed_derived < l.approved_principal OR l.principal_disbursed_derived IS NULL)',
+                        'l.loan_status_id = 300 AND l.multi_disburse_loan = 1 AND l.loan_sub_status_id = 300',
                         'l.loan_status_id = 100 AND l.loan_decision_state = 1900'
                     ];
                     var pageSize = 200;
