@@ -871,24 +871,33 @@
             // 💼 Bulk Actions
             // ========================
 
+            function datedCommandBody(dateFieldName) {
+                const body = {
+                    dateFormat: scope.df,
+                    locale: scope.optlang.code
+                };
+                body[dateFieldName] = dateFilter(new Date(), scope.df);
+                return body;
+            }
+
             // Bulk Loan Approval
             scope.approveLoan = () => scope.openBulkActionModal({
                 actionName: "approveLoan",
                 templateUrl: 'approveloan.html',
                 template: scope.loanTemplate,
                 command: 'approve',
-                extraBody: { approvedOnDate: dateFilter(new Date(), scope.df) },
+                extraBody: datedCommandBody('approvedOnDate'),
                 successMessage: "Bulk loan approval completed.",
                 failureMessage: "Bulk loan approval failed."
             });
 
-            // Bulk Disbursement
+            // Bulk Disbursement. Fineract rejects actualDisbursementDate unless dateFormat and locale travel with it.
             scope.disburseLoan = () => scope.openBulkActionModal({
                 actionName: 'disburse',
                 templateUrl: 'disburseloan.html',
                 template: scope.loanDisbursalTemplate,
                 command: 'disbursementpreapprovalrequest',
-                extraBody: { actualDisbursementDate: dateFilter(new Date(), scope.df) },
+                extraBody: datedCommandBody('actualDisbursementDate'),
                 successMessage: 'Bulk disbursal completed.',
                 failureMessage: 'Bulk disbursal failed.'
             });
@@ -911,10 +920,7 @@
                     template: selectedLoans, // only selected loans
                     command: "disbursementapproval",
                     extraBodyBuilder: function (loan) {
-                        return {
-                            actualDisbursementDate: dateFilter(new Date(), scope.df),
-                            dateFormat: scope.df,
-                            locale: scope.optlang.code,
+                        return angular.extend(datedCommandBody('actualDisbursementDate'), {
                             note: loan.note || "",
                             externalId: loan.externalId || "",
                             resultCode: loan.resultCode || "",
@@ -927,7 +933,7 @@
                             transactionAmount: loan.principal || null,
                             postDatedChecks: null,
                             netDisbursalAmount: loan.expectedNetDisbursalAmount || loan.netDisbursalAmount || null
-                        };
+                        });
                     },
                     isBankDisbursement: true
                 });
@@ -962,7 +968,7 @@
                 template: scope.checkForBulkLoanRescheduleApprovalData,
                 command: 'approve',
                 getUrl: id => `rescheduleloans/${id}?command=approve`,
-                extraBody: { approvedOnDate: dateFilter(new Date(), scope.df) },
+                extraBody: datedCommandBody('approvedOnDate'),
                 successMessage: "Bulk loan reschedule approval completed.",
                 failureMessage: "Bulk loan reschedule approval failed."
             });
