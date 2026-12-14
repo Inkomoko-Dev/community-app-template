@@ -1,6 +1,6 @@
 (function (module) {
     mifosX.controllers = _.extend(module, {
-        TaskController: function (scope, resourceFactory, route, dateFilter, $uibModal, location, $rootScope) {
+        TaskController: function (scope, resourceFactory, route, dateFilter, $uibModal, location, $rootScope, $translate) {
             scope.clients = [];
             scope.loans = [];
             scope.offices = [];
@@ -572,13 +572,16 @@
 
                         if (!office) {return;}
 
-                        // Awaiting Disbursal: status 200, no substatus
-                        if (loan.status.id === 200 && (!loan.subStatus || !loan.subStatus.id)) {
+                        var noSubStatus = !loan.subStatus || !loan.subStatus.id;
+                        var laterTranche = loan.status.id === 300 && loan.multiDisburseLoanListing && loan.nextTrancheNumber;
+
+                        // Awaiting Disbursal: approved loans, and active multi-tranche loans with a later tranche still waiting.
+                        if (noSubStatus && (loan.status.id === 200 || laterTranche)) {
                             office.awaitingDisbursalLoans.push(loan);
                         }
 
-                        // Disbursement Approval: status 200, substatus 300
-                        else if (loan.status.id === 200 && loan.subStatus && loan.subStatus.id === 300) {
+                        // Disbursement Approval: substatus 300, including a later tranche on an active loan.
+                        else if (loan.subStatus && loan.subStatus.id === 300 && (loan.status.id === 200 || laterTranche)) {
                             office.disbursementLoans.push(loan);
                             scope.disbursementApprovalTemplate[loan.id] = loan;
                         }
@@ -612,6 +615,8 @@
                     var searches = [
                         'l.loan_status_id = 200 AND l.loan_sub_status_id IS NULL',
                         'l.loan_status_id = 200 AND l.loan_sub_status_id = 300',
+                        'l.loan_status_id = 300 AND l.multi_disburse_loan = 1 AND l.loan_sub_status_id IS NULL AND (l.principal_disbursed_derived < l.approved_principal OR l.principal_disbursed_derived IS NULL)',
+                        'l.loan_status_id = 300 AND l.multi_disburse_loan = 1 AND l.loan_sub_status_id = 300',
                         'l.loan_status_id = 100 AND l.loan_decision_state = 1900'
                     ];
                     var pageSize = 200;
@@ -871,27 +876,67 @@
             // 💼 Bulk Actions
             // ========================
 
+            function datedCommandBody(dateFieldName) {
+                const body = {
+                    dateFormat: scope.df,
+                    locale: scope.optlang.code
+                };
+                body[dateFieldName] = dateFilter(new Date(), scope.df);
+                return body;
+            }
+
             // Bulk Loan Approval
             scope.approveLoan = () => scope.openBulkActionModal({
                 actionName: "approveLoan",
                 templateUrl: 'approveloan.html',
                 template: scope.loanTemplate,
                 command: 'approve',
-                extraBody: { approvedOnDate: dateFilter(new Date(), scope.df) },
+                extraBody: datedCommandBody('approvedOnDate'),
                 successMessage: "Bulk loan approval completed.",
                 failureMessage: "Bulk loan approval failed."
             });
 
-            // Bulk Disbursement
-            scope.disburseLoan = () => scope.openBulkActionModal({
-                actionName: 'disburse',
-                templateUrl: 'disburseloan.html',
-                template: scope.loanDisbursalTemplate,
-                command: 'disbursementpreapprovalrequest',
-                extraBody: { actualDisbursementDate: dateFilter(new Date(), scope.df) },
-                successMessage: 'Bulk disbursal completed.',
-                failureMessage: 'Bulk disbursal failed.'
-            });
+            function loansOnOffices(listName) {
+                var loans = [];
+                (scope.offices || []).forEach(function (office) {
+                    loans = loans.concat(office[listName] || []);
+                });
+                return loans;
+            }
+
+            function warnIfMultiTrancheBulkDisbursement(loans, isSelected) {
+                var includesMultiTranche = (loans || []).some(function (loan) {
+                    return isSelected(loan) && loan.multiDisburseLoanListing;
+                });
+                if (!includesMultiTranche) {
+                    return false;
+                }
+                (scope.$root.presentUserErrors || function (errors) {
+                    scope.$root.errorStatus = null;
+                    scope.$root.errorDetails = errors;
+                })([{
+                    message: $translate.instant('label.warning.multitranche.bulk.disbursement')
+                }], null);
+                return true;
+            }
+
+            // Bulk Disbursement. Fineract rejects actualDisbursementDate unless dateFormat and locale travel with it.
+            scope.disburseLoan = function () {
+                if (warnIfMultiTrancheBulkDisbursement(loansOnOffices('awaitingDisbursalLoans'), function (loan) {
+                    return scope.loanDisbursalTemplate[loan.id];
+                })) {
+                    return;
+                }
+                scope.openBulkActionModal({
+                    actionName: 'disburse',
+                    templateUrl: 'disburseloan.html',
+                    template: scope.loanDisbursalTemplate,
+                    command: 'disbursementpreapprovalrequest',
+                    extraBody: datedCommandBody('actualDisbursementDate'),
+                    successMessage: 'Bulk disbursal completed.',
+                    failureMessage: 'Bulk disbursal failed.'
+                });
+            };
 
             // Bulk Disbursement Approval
             scope.approveDisbursement = function () {
@@ -899,6 +944,14 @@
                     .filter(id => scope.disbursementApprovalSelected[id]);
 
                 if (!selectedLoanIds.length) return;
+
+                if (warnIfMultiTrancheBulkDisbursement(selectedLoanIds.map(function (id) {
+                    return scope.disbursementApprovalTemplate[id];
+                }), function () {
+                    return true;
+                })) {
+                    return;
+                }
 
                 const selectedLoans = {};
                 selectedLoanIds.forEach(id => {
@@ -911,10 +964,7 @@
                     template: selectedLoans, // only selected loans
                     command: "disbursementapproval",
                     extraBodyBuilder: function (loan) {
-                        return {
-                            actualDisbursementDate: dateFilter(new Date(), scope.df),
-                            dateFormat: scope.df,
-                            locale: scope.optlang.code,
+                        return angular.extend(datedCommandBody('actualDisbursementDate'), {
                             note: loan.note || "",
                             externalId: loan.externalId || "",
                             resultCode: loan.resultCode || "",
@@ -927,7 +977,7 @@
                             transactionAmount: loan.principal || null,
                             postDatedChecks: null,
                             netDisbursalAmount: loan.expectedNetDisbursalAmount || loan.netDisbursalAmount || null
-                        };
+                        });
                     },
                     isBankDisbursement: true
                 });
@@ -962,13 +1012,13 @@
                 template: scope.checkForBulkLoanRescheduleApprovalData,
                 command: 'approve',
                 getUrl: id => `rescheduleloans/${id}?command=approve`,
-                extraBody: { approvedOnDate: dateFilter(new Date(), scope.df) },
+                extraBody: datedCommandBody('approvedOnDate'),
                 successMessage: "Bulk loan reschedule approval completed.",
                 failureMessage: "Bulk loan reschedule approval failed."
             });
         }
     });
-    mifosX.ng.application.controller('TaskController', ['$scope', 'ResourceFactory', '$route', 'dateFilter', '$uibModal', '$location', '$rootScope', mifosX.controllers.TaskController]).run(function ($log) {
+    mifosX.ng.application.controller('TaskController', ['$scope', 'ResourceFactory', '$route', 'dateFilter', '$uibModal', '$location', '$rootScope', '$translate', mifosX.controllers.TaskController]).run(function ($log) {
         $log.info("TaskController initialized");
     });
 }(mifosX.controllers || {}));
