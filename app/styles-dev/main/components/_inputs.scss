@@ -108,3 +108,15 @@
 .percentage-choice > .percentage-choice-check .fa-question-circle {
   margin-left: 4px;
 }
+
+.form-inline .percentage-choice {
+  display: inline-table;
+  width: auto;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.form-inline .percentage-choice > .percentage-choice-input,
+.form-inline .percentage-choice > .percentage-choice-check {
+  width: auto;
+}
