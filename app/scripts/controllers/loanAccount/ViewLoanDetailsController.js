@@ -123,6 +123,7 @@
             scope.savedCrbReportState = null;
             scope.savedCrbAttemptPending = false;
             scope.savedCrbAttemptFailed = false;
+            scope.crbVerificationReused = false;
             var crbLoanKey = String(routeParams.id);
             var reportLoadSequence = 0;
             var reportPoll;
@@ -221,11 +222,18 @@
                 scope.loadSavedCrbReports(true);
             });
 
+            function isReusedReport(data) {
+                return !!(data && data.changes && data.changes.reused === true);
+            }
+
             scope.$on('crbVerificationFinished', function (event, data) {
                 if (!data || String(data.loanId) !== crbLoanKey) {
                     return;
                 }
                 scope.isCrbVerificationInProgress = false;
+                if (typeof data.reused === 'boolean') {
+                    scope.crbVerificationReused = data.reused;
+                }
                 scope.loadSavedCrbReports(true);
             });
 
@@ -263,12 +271,15 @@
                 logCrbVerification(accountId, bureau, 'request started');
                 armCrbVerificationTimeout(loanKey, token);
                 var resource = resourceFactory[CRB_VERIFICATION_RESOURCES[bureau]];
-                resource.post({ loanId: accountId }, function () {
-                    if (!finishCrbVerification(loanKey, token, bureau, 'response received')) {
-                        $rootScope.$broadcast('crbVerificationFinished', { loanId: loanKey });
+                resource.post({ loanId: accountId }, function (data) {
+                    var reused = isReusedReport(data);
+                    if (finishCrbVerification(loanKey, token, bureau, 'response received')) {
+                        scope.crbVerificationReused = reused;
+                    } else if (!crbVerificationInFlight[loanKey]) {
+                        $rootScope.$broadcast('crbVerificationFinished', { loanId: loanKey, reused: reused });
                     }
                 }, function () {
-                    if (!finishCrbVerification(loanKey, token, bureau, 'error response')) {
+                    if (!finishCrbVerification(loanKey, token, bureau, 'error response') && !crbVerificationInFlight[loanKey]) {
                         $rootScope.$broadcast('crbVerificationFinished', { loanId: loanKey });
                     }
                 });
