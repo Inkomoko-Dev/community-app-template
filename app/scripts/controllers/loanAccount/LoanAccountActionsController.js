@@ -186,6 +186,9 @@
                 scope.multiDisburseLoan = !!data.multiDisburseLoan;
                 scope.isTopup = !!data.isTopup;
                 scope.closureLoanAccountNo = data.closureLoanAccountNo;
+                if (scope.action === "undodisbursal") {
+                    scope.noteFieldMandatory = scope.isTopup;
+                }
             });
 
             scope.formData = {};
@@ -955,6 +958,8 @@
                     scope.title = 'label.heading.undodisburseloanaccount';
                     scope.showDateField = false;
                     scope.taskPermissionName = 'DISBURSALUNDO_LOAN';
+                    // Require the reason until the loan details confirm this is not a top-up undo.
+                    scope.noteFieldMandatory = scope.isTopup !== false;
                     break;
                 case "disbursementpreapprovalrequest":
                 case "approveDisbursement":
