@@ -22,6 +22,9 @@
                     value="{{product.id}}" ng-change="loanProductChange(formData.productId)"/>
             <option style="display:none" value="">{{'label.selectloanproduct' | translate}}</option>
             </select>
+            <div class="alert alert-warning" role="alert" ng-show="productChangeWarning" style="margin-top:8px;">
+                Changing the product replaces this application's terms, charges, and repayment settings with the new product's defaults. The application is updated only when you click Save.
+            </div>
         </td>
         <td class="width14">
             <label ng-show="formData.productId">{{ 'label.input.loanofficer' | translate }}:&nbsp;</label>
