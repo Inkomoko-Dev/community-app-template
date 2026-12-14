@@ -75,21 +75,22 @@
 }
 
 .percentage-choice {
-  display: flex;
-  align-items: center;
-  width: auto;
-  max-width: 100%;
+  display: table;
+  width: 100%;
+}
+
+.percentage-choice > .percentage-choice-input,
+.percentage-choice > .percentage-choice-check {
+  display: table-cell;
+  vertical-align: middle;
 }
 
 .percentage-choice > .percentage-choice-input {
-  flex: 0 0 140px;
-  width: 140px;
-  max-width: 100%;
+  width: 100%;
 }
 
 .percentage-choice > .percentage-choice-check {
-  flex: 0 0 auto;
-  width: auto;
+  width: 1%;
   padding-left: 10px;
   white-space: nowrap;
 }
@@ -106,4 +107,16 @@
 
 .percentage-choice > .percentage-choice-check .fa-question-circle {
   margin-left: 4px;
+}
+
+.form-inline .percentage-choice {
+  display: inline-table;
+  width: auto;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.form-inline .percentage-choice > .percentage-choice-input,
+.form-inline .percentage-choice > .percentage-choice-check {
+  width: auto;
 }
