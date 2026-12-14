@@ -65,6 +65,9 @@ function createHarness(loanId) {
     const location = { path: function () { location.calls.push(Array.prototype.slice.call(arguments)); } };
     location.calls = [];
     const logs = [];
+    const savedReads = [];
+    const intervals = new Map();
+    let timerId = 0;
     const handlers = {};
     const scope = {
         optlang: { code: 'en' },
@@ -73,6 +76,7 @@ function createHarness(loanId) {
             handlers[name] = handlers[name] || [];
             handlers[name].push(handler);
         },
+        hasPermission: function () { return false; },
         $watch: function () {}
     };
     const rootScope = {
@@ -83,7 +87,17 @@ function createHarness(loanId) {
         }
     };
     const resources = {
-        LoanAccountResource: { getLoanAccountDetails: function () {}, delete: function () {} },
+        LoanAccountResource: {
+            getLoanAccountDetails: function (params, success) {
+                resources.loanLoaded = success;
+            },
+            delete: function () {}
+        },
+        savedCrbReports: {
+            get: function (params, success, error) {
+                savedReads.push({ params: params, success: success, error: error });
+            }
+        },
         verifyLoanOnTransUnionRwanda: {
             post: function (params, success, error) {
                 posts.rwanda.push(params);
@@ -115,8 +129,12 @@ function createHarness(loanId) {
             return target[name];
         }
     });
-    const interval = function () { return 1; };
-    interval.cancel = function () {};
+    const interval = function (callback, delay) {
+        const id = ++timerId;
+        intervals.set(id, { callback: callback, delay: delay });
+        return id;
+    };
+    interval.cancel = function (id) { intervals.delete(id); };
 
     ViewLoanDetailsController(
         scope,
@@ -138,7 +156,7 @@ function createHarness(loanId) {
         { info: function (line) { logs.push(line); } }
     );
 
-    return { scope: scope, posts: posts, pending: pending, location: location, logs: logs, rootScope: rootScope };
+    return { scope, posts, pending, location, logs, rootScope, savedReads, intervals, handlers, resources };
 }
 
 function release(harness) {
@@ -187,13 +205,12 @@ test('a second Kenya click does not send another Metropol request', function () 
 
 test('a successful response releases the button and a later click can verify again', function () {
     const harness = createHarness(64703);
-    harness.scope.getCrbReport = function () { harness.getCrbReport = true; };
     harness.scope.clickEvent('crbVerification', 64703);
     harness.pending.rwanda.success({});
 
     assert.equal(harness.scope.isCrbVerificationInProgress, false);
-    assert.equal(harness.getCrbReport, true);
-    assert.equal(harness.location.calls.length, 1);
+    assert.equal(harness.savedReads.length, 1);
+    assert.equal(harness.location.calls.length, 0);
 
     harness.scope.clickEvent('crbVerification', 64703);
     assert.equal(harness.posts.rwanda.length, 2);
@@ -211,10 +228,9 @@ test('an error response releases the button without the timeout message', functi
     assert.equal(harness.logs.some(function (line) { return line.indexOf('error response') !== -1; }), true);
 });
 
-test('no response within 60 seconds releases the button and ignores a late success', function (t) {
+test('a local timeout releases the button and a late response triggers a saved report read', function (t) {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     const harness = createHarness(64705);
-    harness.scope.getCrbReport = function () { harness.getCrbReport = true; };
     harness.scope.clickEvent('crbVerification', 64705);
 
     t.mock.timers.tick(59999);
@@ -227,7 +243,7 @@ test('no response within 60 seconds releases the button and ignores a late succe
     assert.equal(harness.logs.some(function (line) { return line.indexOf('timed out after 60000ms') !== -1; }), true);
 
     harness.pending.rwanda.success({});
-    assert.equal(harness.getCrbReport, undefined);
+    assert.equal(harness.savedReads.length, 2);
     assert.equal(harness.location.calls.length, 0);
     assert.equal(harness.logs.some(function (line) { return line.indexOf('late response received ignored') !== -1; }), true);
 });
@@ -249,4 +265,76 @@ test('the loan screen wires the freeze to both the Rwanda button and the Kenya m
     const guardedClicks = html.match(/isCrbVerificationFrozen\(button\.name\) \|\| clickEvent/g) || [];
     assert.equal(guardedClicks.length, 2);
     assert.equal(html.indexOf("label.msg.crbVerification.timeout") !== -1, true);
+});
+
+test('opening the application loads a saved report without waiting for a product mapping', function () {
+    const harness = createHarness(86201);
+    const loan = {
+        clientId: 10, currency: { code: 'RWF' }, repaymentSchedule: { totalWaived: 0 },
+        timeline: {}, status: { value: 'Approved' }
+    };
+    harness.scope.convertDateArrayToObject = function () {};
+    harness.resources.loanLoaded(loan);
+    assert.equal(harness.savedReads[0].params.loanId, 86201);
+    assert.equal(harness.scope.savedCrbReportState, 'loading');
+    const report = { id: 20, positiveScore: '0', createdOnUtc: '2026-01-01T11:30:00' };
+    harness.savedReads[0].success({ transUnion: report, attempts: [] });
+    assert.equal(harness.scope.savedCrbReportState, 'saved');
+    assert.equal(harness.scope.crbReportTransUnion, report);
+    assert.equal(harness.posts.rwanda.length + harness.posts.kenya.length, 0);
+
+    const reopened = createHarness(86201);
+    reopened.scope.loadSavedCrbReports();
+    reopened.savedReads[0].success({ transUnion: report, attempts: [] });
+    assert.equal(reopened.scope.crbReportTransUnion, report);
+    assert.equal(reopened.posts.rwanda.length, 0);
+});
+
+test('a stored-data failure preserves the current report and retry only reads it', function () {
+    const harness = createHarness(86202);
+    const report = { id: 21, metropolCrbCreditInfoEnchancedData: { creditScore: '0' } };
+    harness.scope.loadSavedCrbReports();
+    harness.savedReads[0].success({ metropol: report, attempts: [] });
+    harness.scope.loadSavedCrbReports();
+    harness.savedReads[1].error({ status: 503 });
+    assert.equal(harness.scope.savedCrbReportState, 'error');
+    assert.equal(harness.scope.crbReportMetrolpolIdentityVerification, report);
+    harness.scope.loadSavedCrbReports();
+    harness.savedReads[2].success({ metropol: report, attempts: [{ status: 'FAILED' }] });
+    assert.equal(harness.scope.savedCrbReportState, 'saved');
+    assert.equal(harness.scope.savedCrbAttemptFailed, true);
+    assert.equal(harness.scope.crbReportMetrolpolIdentityVerification, report);
+    assert.equal(harness.posts.kenya.length, 0);
+});
+
+test('a returning view polls a pending verification and releases the button after completion', function () {
+    const harness = createHarness(86203);
+    harness.scope.loadSavedCrbReports();
+    harness.savedReads[0].success({ attempts: [{ status: 'PENDING' }] });
+    assert.equal(harness.scope.isCrbVerificationFrozen('button.crbVerification'), true);
+    harness.scope.clickEvent('crbVerification', 86203);
+    assert.equal(harness.posts.rwanda.length, 0);
+    const poll = Array.from(harness.intervals.values()).find(timer => timer.delay === 3000);
+    poll.callback();
+    harness.savedReads[1].success({ transUnion: { id: 22 }, attempts: [{ status: 'SUCCEEDED' }] });
+    assert.equal(harness.scope.crbReportTransUnion.id, 22);
+    assert.equal(harness.scope.isCrbVerificationFrozen('button.crbVerification'), false);
+    assert.equal(Array.from(harness.intervals.values()).some(timer => timer.delay === 3000), false);
+});
+
+test('route changes ignore stale callbacks and permission loss removes a visible report', function () {
+    const first = createHarness(86204);
+    const second = createHarness(86205);
+    first.scope.loadSavedCrbReports();
+    first.handlers.$destroy.forEach(handler => handler());
+    second.scope.loadSavedCrbReports();
+    first.savedReads[0].success({ transUnion: { id: 25 } });
+    second.savedReads[0].success({ transUnion: { id: 26 } });
+    assert.equal(first.scope.crbReportTransUnion, null);
+    assert.equal(second.scope.crbReportTransUnion.id, 26);
+    assert.equal(second.savedReads[0].params.loanId, 86205);
+    second.scope.loadSavedCrbReports();
+    second.savedReads[1].error({ status: 403 });
+    assert.equal(second.scope.savedCrbReportState, 'denied');
+    assert.equal(second.scope.crbReportTransUnion, null);
 });

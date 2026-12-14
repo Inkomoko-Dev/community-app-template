@@ -1,4 +1,11 @@
 {
+  "label.msg.crbSaved.loading": "Loading saved CRB reports…",
+  "label.msg.crbSaved.empty": "No saved CRB report is available for this application.",
+  "label.msg.crbSaved.pending": "CRB verification is in progress. The report will appear when it is saved.",
+  "label.msg.crbSaved.verificationFailed": "A CRB verification ended without saving a report. Any earlier report is still available.",
+  "label.msg.crbSaved.error": "Saved CRB reports could not be loaded.",
+  "label.msg.crbSaved.retry": "Retry loading saved reports",
+  "label.msg.crbSaved.recordedAt": "Recorded on (UTC)",
   "label.input.repaymentfrequency": "Repayment Frequency",
   "label.heading.repaymentfrequency": "Repayment Frequency",
   "label.tooltip.repaymentfrequency.monthly": "Monthly = 1 installment every month.",
