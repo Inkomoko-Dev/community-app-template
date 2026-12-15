@@ -1313,11 +1313,11 @@
             .when('/creditreport/thitsaworkUploadCreditbureau/:clientId/:cbId', {
                 templateUrl: 'views/loans/creditReportUpload_ThitsaWorks.html'
             })
-            .when('/crbloggerhub', {
-                templateUrl: 'views/reports/crb-logger-hub.html'
-            })
             .when('/repeatloanpipeline', {
                 templateUrl: 'views/reports/repeat-loan-pipeline.html'
+            })
+            .when('/crbloggerhub', {
+                templateUrl: 'views/reports/crb-logger-hub.html'
             })
             .when('/addbusinessdetail/:clientId', {
                 templateUrl: 'views/clients/addClientBusinessDetail.html'
