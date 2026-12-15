@@ -185,6 +185,11 @@
                 scope.loanCountry = extractLoanCountry(data);
                 scope.clientName = data.clientName || scope.clientName;
                 scope.multiDisburseLoan = !!data.multiDisburseLoan;
+                scope.isTopup = !!data.isTopup;
+                scope.closureLoanAccountNo = data.closureLoanAccountNo;
+                if (scope.action === "undodisbursal") {
+                    scope.noteFieldMandatory = scope.isTopup;
+                }
             });
 
             scope.formData = {};
@@ -954,6 +959,8 @@
                     scope.title = 'label.heading.undodisburseloanaccount';
                     scope.showDateField = false;
                     scope.taskPermissionName = 'DISBURSALUNDO_LOAN';
+                    // Require the reason until the loan details confirm this is not a top-up undo.
+                    scope.noteFieldMandatory = scope.isTopup !== false;
                     break;
                 case "disbursementpreapprovalrequest":
                 case "approveDisbursement":
@@ -2634,6 +2641,9 @@
                         if (scope.action == "reject") {
                             submitData.rejectReason = scope.rejectReason;
                         }
+                        if (scope.action === "undodisbursal" && !confirmUndoDisbursal()) {
+                            return;
+                        }
                         resourceFactory.LoanAccountResource.save(params, submitData, function (data) {
                             location.path('/viewloanaccount/' + data.loanId);
                         });
@@ -3086,6 +3096,16 @@
                 });
 
                 return result;
+            }
+
+            function confirmUndoDisbursal() {
+                var message = "Are you sure you want to undo this disbursement?";
+                if (scope.isTopup) {
+                    message = scope.closureLoanAccountNo
+                        ? "Undoing this disbursement will reopen loan " + scope.closureLoanAccountNo + ", which this top-up closed. Continue?"
+                        : "Undoing this disbursement will reopen the loan this top-up closed. Continue?";
+                }
+                return confirm(message);
             }
 
             scope.rejectDisbursement = function () {
