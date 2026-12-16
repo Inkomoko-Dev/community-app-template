@@ -791,10 +791,10 @@
                                         <td>
                                             <div class="percentage-choice">
                                                 <div class="percentage-choice-input">
-                                                    <input ng-if="disbursementDetail.principalAsPercentage" type="text" class="form-control"
+                                                    <input ng-if="disbursementDetail.principalAsPercentage" type="text" class="form-control width170px"
                                                            ng-model="disbursementDetail.principalPercentage" ng-change="onTrancheRowChanged($index)"
                                                            placeholder="{{ 'label.placeholder.principalpercentage' | translate }}"/>
-                                                    <input ng-if="!disbursementDetail.principalAsPercentage" id="{{disbursementDetail[$index].principal}}" class="form-control" number-format type="text" ng-model="disbursementDetail.principal"
+                                                    <input ng-if="!disbursementDetail.principalAsPercentage" id="{{disbursementDetail[$index].principal}}" class="form-control width170px" number-format type="text" ng-model="disbursementDetail.principal"
                                                         ng-change="onTrancheRowChanged($index)" placeholder="{{'label.input.principal' | translate}}">
                                                 </div>
                                                 <div class="percentage-choice-check">
@@ -804,11 +804,8 @@
                                                     </label>
                                                     <i class="fa fa-question-circle" uib-tooltip="{{ 'label.tooltip.principalaspercentage' | translate }}" tooltip-append-to-body="true"></i>
                                                 </div>
+                                                <span class="percentage-choice-note" ng-if="disbursementDetail.principalAsPercentage">{{disbursementDetail.principal | number}}</span>
                                             </div>
-                                            <span class="text-danger" ng-if="disbursementDetail.principalAsPercentage && (disbursementDetail.principalPercentage <= 0 || disbursementDetail.principalPercentage > 100)">
-                                                {{ 'validation.msg.principalpercentage.range' | translate }}
-                                            </span>
-                                            <span ng-if="disbursementDetail.principalAsPercentage">{{disbursementDetail.principal | number}}</span>
                                         </td>
                                         <td>
                                             <span ng-if="$index === 0">&mdash;</span>
@@ -828,10 +825,10 @@
                                                     </label>
                                                     <i class="fa fa-question-circle" uib-tooltip="{{ 'label.tooltip.trancheminimummode' | translate }}" tooltip-append-to-body="true"></i>
                                                 </div>
+                                                <span class="percentage-choice-note text-danger" ng-if="disbursementDetail.previousTrancheRepaidAsPercentage && disbursementDetail.previousTrancheRepaidMinimum >= 100">
+                                                    {{ 'validation.msg.trancheminimum.below100' | translate }}
+                                                </span>
                                             </div>
-                                            <span class="text-danger" ng-if="$index > 0 && disbursementDetail.previousTrancheRepaidAsPercentage && disbursementDetail.previousTrancheRepaidMinimum >= 100">
-                                                {{ 'validation.msg.trancheminimum.below100' | translate }}
-                                            </span>
                                         </td>
                                         <td>
                                             <a ng-click="deleteTranches($index)">

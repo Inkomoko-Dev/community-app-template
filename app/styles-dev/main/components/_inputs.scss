@@ -117,6 +117,15 @@
 }
 
 .form-inline .percentage-choice > .percentage-choice-input,
-.form-inline .percentage-choice > .percentage-choice-check {
+.form-inline .percentage-choice > .percentage-choice-check,
+.form-inline .percentage-choice > .percentage-choice-note {
   width: auto;
+}
+
+.percentage-choice > .percentage-choice-note {
+  display: table-cell;
+  width: auto;
+  vertical-align: middle;
+  white-space: nowrap;
+  padding-left: 10px;
 }
