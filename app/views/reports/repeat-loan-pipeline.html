@@ -1,0 +1,130 @@
+<div id="pipelinetop"></div>
+<div class="content-container" ng-controller="RepeatLoanPipelineController">
+    <ul class="breadcrumb">
+        <li><a href="#/reports/all">{{ 'label.anchor.reports' | translate }}</a></li>
+        <li class="active">Repeat Loan Pipeline Eligibility</li>
+    </ul>
+
+    <div class="card">
+        <div class="content">
+            <div class="toolbar">
+                <h4>Repeat Loan Pipeline Eligibility</h4>
+            </div>
+
+            <div ng-if="errors.length" class="alert alert-danger" role="alert">
+                <div ng-repeat="error in errors">{{ error }}</div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label for="pipeline_officeId">Office</label>
+                        <select id="pipeline_officeId" class="form-control" ng-model="filters.officeId"
+                                ng-options="office.id as office.name for office in officeOptions"
+                                ng-change="officeChanged()"></select>
+                    </div>
+                </div>
+                <div class="col-md-3" ng-repeat="filter in multiFilters">
+                    <div class="form-group">
+                        <label for="pipeline_{{ filter.variable }}">{{ filter.label }}</label>
+                        <select id="pipeline_{{ filter.variable }}" class="form-control" ng-model="toAdd[filter.variable]"
+                                ng-options="option.id as option.name for option in availableOptions(filter)"
+                                ng-change="addOption(filter)">
+                            <option value="">All</option>
+                        </select>
+                        <div style="margin-top: 5px;">
+                            <span class="label label-primary" style="display: inline-block; margin: 0 4px 4px 0;"
+                                  ng-repeat="option in filters.selected[filter.variable]">
+                                {{ option.name }}
+                                <a href="" style="color: #fff;" ng-click="removeOption(filter, option)">&times;</a>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3" ng-repeat="filter in singleFilters">
+                    <div class="form-group">
+                        <label for="pipeline_{{ filter.variable }}">{{ filter.label }}</label>
+                        <select id="pipeline_{{ filter.variable }}" class="form-control" ng-model="filters[filter.variable]"
+                                ng-options="option.id as option.name for option in options[filter.variable]"></select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label for="pipeline_minLoanCycle">Minimum Completed Loan Cycle</label>
+                        <input id="pipeline_minLoanCycle" type="text" class="form-control" ng-model="filters.minLoanCycle"/>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>Pay-Off Date From</label>
+                        <input type="text" class="form-control" datepicker-pop="yyyy-MM-dd" ng-model="filters.startDate"
+                               is-open="'opened'+$index"/>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label>Pay-Off Date To</label>
+                        <input type="text" class="form-control" datepicker-pop="yyyy-MM-dd" ng-model="filters.endDate"
+                               is-open="'opened'+$index"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row" style="margin-bottom: 20px;">
+                <div class="col-md-12">
+                    <button class="btn btn-primary" ng-click="applyFilters()" ng-disabled="loading">
+                        <i class="fa fa-filter"></i> Apply Filters
+                    </button>
+                    <button class="btn btn-default" ng-click="clearFilters()" ng-disabled="loading">
+                        <i class="fa fa-refresh"></i> Clear Filters
+                    </button>
+                    <div class="pull-right">
+                        <button class="btn btn-info" ng-click="download('csv')" ng-disabled="exporting || !totalRecords">
+                            <i class="fa fa-download"></i> Export CSV
+                        </button>
+                        <button class="btn btn-info" ng-click="download('xlsx')" ng-disabled="exporting || !totalRecords">
+                            <i class="fa fa-download"></i> Export Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-muted">
+                <span ng-if="loading">Loading...</span>
+                <span ng-if="!loading">{{ totalRecords }} eligible clients</span>
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-striped table-hover table-bordered" style="white-space: nowrap;">
+                    <thead>
+                    <tr class="graybg">
+                        <th ng-repeat="column in columns">{{ column }}</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr dir-paginate="row in rows | itemsPerPage: pageSize" total-items="totalRecords"
+                        current-page="pagination.current" pagination-id="pipeline">
+                        <td ng-repeat="col in row track by $index">
+                            <a ng-if="isLoanLink($index)" href="#/viewloanaccount/{{ col }}">{{ col }}</a>
+                            <span ng-if="!isLoanLink($index)">{{ col }}</span>
+                        </td>
+                    </tr>
+                    <tr ng-if="!loading && rows.length === 0">
+                        <td colspan="{{ columns.length || 1 }}" class="text-center text-muted">No clients match these filters.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <dir-pagination-controls align="center" boundary-links="true" pagination-id="pipeline"
+                                     template-url="bower_components/angular-utils-pagination/dirPagination.tpl.html"
+                                     on-page-change="pageChanged(newPageNumber)"></dir-pagination-controls>
+            <div class="pull-right">
+                <a ng-click="scrollto('pipelinetop')"><i class="fa fa-upload"></i> Top</a>
+            </div>
+        </div>
+    </div>
+</div>

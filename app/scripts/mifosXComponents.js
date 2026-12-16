@@ -231,6 +231,7 @@ define(['Q', 'underscore', 'mifosX'], function (Q) {
             'reports/RunReportsController',
             'reports/XBRLController',
             'reports/XBRLReportController',
+            'reports/RepeatLoanPipelineController',
             'reports/DisbursementReportController',
             'reports/RunDisbursementReportController',
             'reports/CRBLoggerHubController',
