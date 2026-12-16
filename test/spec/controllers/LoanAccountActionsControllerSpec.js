@@ -8,7 +8,7 @@ describe("LoanAccountActionsController", function () {
         return value;
     }
 
-    function createController(chargeData) {
+    function createController(chargeData, action, templateFake) {
         scope = {
             $watch: jasmine.createSpy("$watch"),
             $watchGroup: jasmine.createSpy("$watchGroup"),
@@ -20,7 +20,7 @@ describe("LoanAccountActionsController", function () {
         };
         routeParams = {
             id: 413468,
-            action: "waivecharge",
+            action: action || "waivecharge",
             chargeId: 1
         };
         savedParams = null;
@@ -50,7 +50,8 @@ describe("LoanAccountActionsController", function () {
                 })
             },
             loanTrxnsTemplateResource: {
-                get: jasmine.createSpy("loanTrxnsTemplateResource.get")
+                get: templateFake ? jasmine.createSpy("loanTrxnsTemplateResource.get").andCallFake(templateFake)
+                    : jasmine.createSpy("loanTrxnsTemplateResource.get")
             },
             entityDatatableChecksResource: {
                 getAll: jasmine.createSpy("entityDatatableChecksResource.getAll")
@@ -110,5 +111,50 @@ describe("LoanAccountActionsController", function () {
         expect(savedPayload.note).toBe("Finance approved residual penalty correction");
         expect(savedPayload.locale).toBe("en");
         expect(savedPayload.dateFormat).toBe("dd MMMM yyyy");
+    });
+
+    function payOffQuote(params, callback) {
+        if (params.transactionDate === "11 September 2026") {
+            callback({ date: [2026, 9, 11], amount: 1018548.39, futureInterestCancelled: 231451.61, paymentTypeOptions: [{ id: 1 }] });
+            return;
+        }
+        callback({ date: [2026, 9, 14], amount: 1020161.29, futureInterestCancelled: 229838.71, paymentTypeOptions: [{ id: 1 }] });
+    }
+
+    function transactionDateWatcher() {
+        var calls = scope.$watch.calls;
+        for (var i = 0; i < calls.length; i++) {
+            if (calls[i].args[0] === "formData.transactionDate") {
+                return calls[i].args[1];
+            }
+        }
+        throw new Error("no formData.transactionDate watcher");
+    }
+
+    it("re-quotes a pay off as at the back-dated date the user picks", function () {
+        createController(null, "payoff", payOffQuote);
+        scope.formData.paymentTypeId = 7;
+
+        scope.formData.transactionDate = "11 September 2026";
+        transactionDateWatcher()();
+
+        var lastParams = resourceFactory.loanTrxnsTemplateResource.get.mostRecentCall.args[0];
+        expect(lastParams.command).toBe("payoff");
+        expect(lastParams.transactionDate).toBe("11 September 2026");
+        expect(lastParams.dateFormat).toBe("dd MMMM yyyy");
+        expect(lastParams.locale).toBe("en");
+        expect(scope.formData.transactionAmount).toBe(1018548.39);
+        expect(scope.futureInterestCancelled).toBe(231451.61);
+        expect(scope.formData.paymentTypeId).toBe(7);
+    });
+
+    it("does not re-quote a pay off when the date has not changed", function () {
+        createController(null, "payoff", payOffQuote);
+        var callsAfterOpening = resourceFactory.loanTrxnsTemplateResource.get.calls.length;
+
+        transactionDateWatcher()();
+
+        expect(resourceFactory.loanTrxnsTemplateResource.get.calls.length).toBe(callsAfterOpening);
+        expect(scope.formData.transactionAmount).toBe(1020161.29);
     });
 });
