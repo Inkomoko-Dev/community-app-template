@@ -572,16 +572,20 @@
 
                         if (!office) {return;}
 
-                        var noSubStatus = !loan.subStatus || !loan.subStatus.id;
-                        var laterTranche = loan.status.id === 300 && loan.multiDisburseLoanListing && loan.nextTrancheNumber;
+                        var subStatusId = loan.subStatus && loan.subStatus.id;
+                        // Same gate as the loan account Disbursement Request button: an active multi-tranche
+                        // loan with a tranche still waiting. Sub-status 200 is already with the payment hub,
+                        // and 300 belongs on Disbursement Approval.
+                        var laterTrancheRequest = loan.status.id === 300 && loan.multiDisburseLoanListing && loan.nextTrancheNumber
+                            && subStatusId !== 200 && subStatusId !== 300;
 
-                        // Awaiting Disbursal: approved loans, and active multi-tranche loans with a later tranche still waiting.
-                        if (noSubStatus && (loan.status.id === 200 || laterTranche)) {
+                        if ((loan.status.id === 200 && !subStatusId) || laterTrancheRequest) {
                             office.awaitingDisbursalLoans.push(loan);
                         }
 
                         // Disbursement Approval: substatus 300, including a later tranche on an active loan.
-                        else if (loan.subStatus && loan.subStatus.id === 300 && (loan.status.id === 200 || laterTranche)) {
+                        else if (subStatusId === 300 && (loan.status.id === 200
+                            || (loan.status.id === 300 && loan.multiDisburseLoanListing && loan.nextTrancheNumber))) {
                             office.disbursementLoans.push(loan);
                             scope.disbursementApprovalTemplate[loan.id] = loan;
                         }
@@ -615,7 +619,7 @@
                     var searches = [
                         'l.loan_status_id = 200 AND l.loan_sub_status_id IS NULL',
                         'l.loan_status_id = 200 AND l.loan_sub_status_id = 300',
-                        'l.loan_status_id = 300 AND l.multi_disburse_loan = 1 AND l.loan_sub_status_id IS NULL AND (l.principal_disbursed_derived < l.approved_principal OR l.principal_disbursed_derived IS NULL)',
+                        'l.loan_status_id = 300 AND l.multi_disburse_loan = 1 AND (l.loan_sub_status_id IS NULL OR l.loan_sub_status_id > 300)',
                         'l.loan_status_id = 300 AND l.multi_disburse_loan = 1 AND l.loan_sub_status_id = 300',
                         'l.loan_status_id = 100 AND l.loan_decision_state = 1900'
                     ];
