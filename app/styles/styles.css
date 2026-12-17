@@ -22588,3 +22588,8 @@ Interactive Layer
 .percentage-choice > .percentage-choice-check label { font-weight: normal; margin: 0; cursor: pointer; }
 .percentage-choice > .percentage-choice-check input { margin-right: 4px; }
 .percentage-choice > .percentage-choice-check .fa-question-circle { margin-left: 4px; }
+.form-inline .percentage-choice { display: inline-table; width: auto; max-width: 100%; vertical-align: middle; }
+.form-inline .percentage-choice > .percentage-choice-input,
+.form-inline .percentage-choice > .percentage-choice-check,
+.form-inline .percentage-choice > .percentage-choice-note { width: auto; }
+.percentage-choice > .percentage-choice-note { display: table-cell; width: auto; vertical-align: middle; white-space: nowrap; padding-left: 10px; }
