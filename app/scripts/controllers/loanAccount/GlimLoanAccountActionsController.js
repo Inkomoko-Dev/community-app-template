@@ -391,7 +391,8 @@
                             }
                         });
                     scope.showDateField = true;
-                    scope.showNoteField = false;
+                    scope.showNoteField = true;
+                    scope.noteFieldMandatory = true;
                     scope.showAmountField = true;
                     scope.isTransaction = true;
                     scope.showPaymentDetails = false;
