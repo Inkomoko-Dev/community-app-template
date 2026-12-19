@@ -11,13 +11,13 @@
             <api-validate></api-validate>
 
             <div class="form-group">
-                <label for="undoNote">{{'label.input.note' | translate}}</label>
-                <textarea id="undoNote" class="form-control" ng-model="note" rows="3"></textarea>
+                <label for="undoNote">{{'label.input.note' | translate}}<span class="required">*</span></label>
+                <textarea id="undoNote" class="form-control" ng-model="note" rows="3" required></textarea>
             </div>
 
             <br>
             <button class="btn btn-warning" ng-click="cancel()">{{'label.button.cancel' | translate}}</button>
-            <button class="btn btn-primary" ng-click="undoTransaction()">{{'label.button.undo' | translate}}</button>
+            <button class="btn btn-primary" ng-click="undoTransaction()" ng-disabled="!(note && note.trim())">{{'label.button.undo' | translate}}</button>
         </div>
     </script>
     <div class="card">
@@ -65,7 +65,11 @@
                         <td>{{ 'label.heading.amount' | translate}}</td>
                         <td>{{transaction.amount | number}}</td>
                     </tr>
-                    <tr ng-if="isRecoveryPaymentTransaction(transaction) || isRepaymentAtDisbursementTransaction(transaction)">
+                    <tr ng-if="transaction.reversed || transaction.manuallyReversed">
+                        <td>{{ 'label.badge.reversed' | translate}}</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr ng-if="transaction.manuallyReversed">
                         <td>{{ 'label.input.manuallyreversed' | translate}}</td>
                         <td>{{transaction.manuallyReversed | YesOrNo}}</td>
                     </tr>
@@ -81,12 +85,16 @@
                         <td>{{ 'label.createdby' | translate}}</td>
                         <td>{{transaction.createdByUsername}}</td>
                     </tr>
+                    <tr ng-if="transaction.previousAllocation && transaction.previousAllocation.transactionId">
+                        <td>{{ 'label.heading.previoustransaction' | translate }}</td>
+                        <td><a href ng-click="openRelatedTransaction(transaction.previousAllocation.transactionId)">{{transaction.previousAllocation.transactionId}}</a></td>
+                    </tr>
                     <tr ng-if="transaction.originalTransactionId">
                         <td>{{ 'label.input.originaltransactionid' | translate}}</td>
                         <td><a href ng-click="openRelatedTransaction(transaction.originalTransactionId)">{{getRelatedTransactionId(transaction.originalTransactionId)}}</a></td>
                     </tr>
                     <tr ng-if="getRelatedTransactionId(relatedReversal)">
-                        <td>{{ 'label.input.reversaltransaction' | translate}}</td>
+                        <td>{{ (relatedReversal.reversalTransaction ? 'label.input.reversaltransaction' : 'label.input.reallocatedto') | translate}}</td>
                         <td>
                             <a href ng-click="openRelatedTransaction(relatedReversal)">{{getRelatedTransactionId(relatedReversal)}}</a>
                             <span ng-if="getRelatedTransactionDate(relatedReversal)">({{getRelatedTransactionDate(relatedReversal) | DateFormat}})</span>
@@ -97,11 +105,19 @@
               <div ng-show="transaction.type.repayment">
                 <h3>{{ 'label.heading.transactiondetails' | translate}}</h3>
                 <div class="row span"  >
-                  <div class="col-sm-6 col-md-6">
+                  <div class="col-sm-8 col-md-8">
                     <table class="table table-striped table-bordered" >
+                      <tr ng-if="hasPreviousAllocation">
+                        <th></th>
+                        <th class="text-right"><a href ng-click="openRelatedTransaction(transaction.previousAllocation.transactionId)">{{ 'label.heading.previous' | translate }} {{transaction.previousAllocation.transactionId}}</a></th>
+                        <th class="text-right">{{ 'label.heading.current' | translate }}</th>
+                      </tr>
                       <tr ng-repeat="detail in details">
                         <th class="table-bold-loan" ng-style="detail.boldTitle && {'font-weight' : 'bold' , 'text-align' : detail.align}">{{detail.description | translate}}</th>
-                        <td ng-show="detail.containsAmount"><span class="padded-td" ng-style="detail.boldTitle && {'font-weight' : 'bold' }">{{transaction.currency.displaySymbol}} {{detail.amount}}</span>
+                        <td class="text-right" ng-show="hasPreviousAllocation && detail.containsAmount">
+                          <span class="padded-td" ng-if="detail.previousAmount != null">{{transaction.currency.displaySymbol}} {{detail.previousAmount}}</span>
+                        </td>
+                        <td class="text-right" ng-show="detail.containsAmount"><span class="padded-td" ng-style="detail.boldTitle && {'font-weight' : 'bold' }">{{transaction.currency.displaySymbol}} {{detail.amount}}</span>
                         </td>
                       </tr>
                     </table>
@@ -142,6 +158,15 @@
                         <td>{{transaction.paymentDetailData.mfiCode}}</td>
                     </tr>
                 </table>
+                <div ng-if="transaction.transactionNotes && transaction.transactionNotes.length">
+                    <h4>{{ 'label.heading.notes' | translate}}</h4>
+                    <table width="100%">
+                        <tr ng-repeat="transactionNote in transaction.transactionNotes">
+                            <td width="20%">{{transactionNote.createdByUsername || 'unknown'}}<div ng-if="transactionNote.createdOn">{{transactionNote.createdOn}}</div></td>
+                            <td style="white-space: pre-wrap;">{{transactionNote.note}}</td>
+                        </tr>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
