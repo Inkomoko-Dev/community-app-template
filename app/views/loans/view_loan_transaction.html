@@ -67,11 +67,11 @@
                     </tr>
                     <tr ng-if="transaction.reversed || transaction.manuallyReversed">
                         <td>{{ 'label.badge.reversed' | translate}}</td>
-                        <td>Yes</td>
+                        <td>{{ 'label.yes' | translate}}</td>
                     </tr>
-                    <tr ng-if="transaction.manuallyReversed">
+                    <tr ng-if="isRecoveryPaymentTransaction(transaction) || isRepaymentAtDisbursementTransaction(transaction) || transaction.manuallyReversed">
                         <td>{{ 'label.input.manuallyreversed' | translate}}</td>
-                        <td>{{transaction.manuallyReversed | YesOrNo}}</td>
+                        <td>{{ (transaction.manuallyReversed ? 'label.yes' : 'label.no') | translate}}</td>
                     </tr>
                     <tr ng-if="isRecoveryPaymentTransaction(transaction) || isRepaymentAtDisbursementTransaction(transaction)">
                         <td>{{ 'label.input.originaldate' | translate}}</td>
@@ -89,12 +89,16 @@
                         <td>{{ 'label.heading.previoustransaction' | translate }}</td>
                         <td><a href ng-click="openRelatedTransaction(transaction.previousAllocation.transactionId)">{{transaction.previousAllocation.transactionId}}</a></td>
                     </tr>
-                    <tr ng-if="transaction.originalTransactionId">
+                    <tr ng-if="transaction.originalTransactionId && !(transaction.previousAllocation && transaction.previousAllocation.transactionId == transaction.originalTransactionId)">
                         <td>{{ 'label.input.originaltransactionid' | translate}}</td>
                         <td><a href ng-click="openRelatedTransaction(transaction.originalTransactionId)">{{getRelatedTransactionId(transaction.originalTransactionId)}}</a></td>
                     </tr>
+                    <tr ng-if="transaction.reallocatedToTransactionId">
+                        <td>{{ 'label.input.reallocatedto' | translate}}</td>
+                        <td><a href ng-click="openRelatedTransaction(transaction.reallocatedToTransactionId)">{{transaction.reallocatedToTransactionId}}</a></td>
+                    </tr>
                     <tr ng-if="getRelatedTransactionId(relatedReversal)">
-                        <td>{{ (relatedReversal.reversalTransaction ? 'label.input.reversaltransaction' : 'label.input.reallocatedto') | translate}}</td>
+                        <td>{{ 'label.input.reversaltransaction' | translate}}</td>
                         <td>
                             <a href ng-click="openRelatedTransaction(relatedReversal)">{{getRelatedTransactionId(relatedReversal)}}</a>
                             <span ng-if="getRelatedTransactionDate(relatedReversal)">({{getRelatedTransactionDate(relatedReversal) | DateFormat}})</span>
@@ -162,7 +166,7 @@
                     <h4>{{ 'label.heading.notes' | translate}}</h4>
                     <table width="100%">
                         <tr ng-repeat="transactionNote in transaction.transactionNotes">
-                            <td width="20%">{{transactionNote.createdByUsername || 'unknown'}}<div ng-if="transactionNote.createdOn">{{transactionNote.createdOn}}</div></td>
+                            <td width="20%">{{transactionNote.createdByUsername || 'unknown'}}<div ng-if="transactionNote.createdOn">{{formatNoteDate(transactionNote.createdOn)}}</div></td>
                             <td style="white-space: pre-wrap;">{{transactionNote.note}}</td>
                         </tr>
                     </table>

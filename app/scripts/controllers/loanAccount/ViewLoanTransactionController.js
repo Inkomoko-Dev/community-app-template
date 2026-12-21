@@ -67,7 +67,7 @@
                 for (var i = 0; i < transactions.length; i++) {
                     var transaction = transactions[i];
                     var originalTransactionId = extractTransactionId(transaction && transaction.originalTransactionId);
-                    if (transaction && originalTransactionId) {
+                    if (transaction && transaction.reversalTransaction === true && originalTransactionId) {
                         recoveryReversalTransactionsByOriginalId[originalTransactionId] = transaction;
                     }
                 }
@@ -238,6 +238,18 @@
 
             scope.getRelatedTransactionDate = function (transactionRef) {
                 return extractTransactionDate(transactionRef);
+            };
+
+            scope.formatNoteDate = function (value) {
+                if (!value) {
+                    return '';
+                }
+                var normalized = String(value).trim().replace(' ', 'T').replace(/\.\d+$/, '');
+                var parsedDate = new Date(normalized);
+                if (isNaN(parsedDate.getTime())) {
+                    return value;
+                }
+                return dateFilter(parsedDate, 'dd MMMM yyyy HH:mm:ss');
             };
 
             scope.getTransactionCorrectionDate = function (transaction) {
@@ -504,8 +516,8 @@
               };
               scope.details.push(chargeTotalDetail);
             }
-            pushPortionRow('label.heading.fees', scope.transaction.feeChargesPortion, previous ? previous.feeChargesPortion : null);
             if (!Object.keys(scope.availableCharges).length) {
+              pushPortionRow('label.heading.fees', scope.transaction.feeChargesPortion, previous ? previous.feeChargesPortion : null);
               pushPortionRow('label.heading.penalty', scope.transaction.penaltyChargesPortion, previous ? previous.penaltyChargesPortion : null);
             }
             pushPortionRow('label.heading.overpayment', scope.transaction.overpaymentPortion, previous ? previous.overpaymentPortion : null);

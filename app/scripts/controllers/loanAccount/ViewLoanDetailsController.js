@@ -976,12 +976,28 @@
                            });
                         break;
                     case "undoforeclosure":
-                        resourceFactory.undoForeClosure.post({loanId: accountId}, function (data) {
-                            fetchLoanAccountDetails();
-                            scope.$emit('refreshLoanDetails', {success: true, loanId: accountId});
-                        }, function(error) {
-                            scope.errorDetails = error.data || error;
-                            scope.$emit('undoForeClosureError', error);
+                        $uibModal.open({
+                            templateUrl: 'views/loans/undo_foreclosure_modal.html',
+                            controller: ['$scope', '$uibModalInstance', function ($scope, $uibModalInstance) {
+                                $scope.note = '';
+                                $scope.submit = function () {
+                                    var note = ($scope.note || '').trim();
+                                    if (!note) {
+                                        return;
+                                    }
+                                    resourceFactory.undoForeClosure.post({loanId: accountId}, {note: note}, function () {
+                                        $uibModalInstance.close('undo');
+                                        fetchLoanAccountDetails();
+                                        scope.$emit('refreshLoanDetails', {success: true, loanId: accountId});
+                                    }, function (error) {
+                                        scope.errorDetails = error.data || error;
+                                        scope.$emit('undoForeClosureError', error);
+                                    });
+                                };
+                                $scope.cancel = function () {
+                                    $uibModalInstance.dismiss('cancel');
+                                };
+                            }]
                         });
                         break;
                 }

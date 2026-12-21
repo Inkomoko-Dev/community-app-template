@@ -452,6 +452,8 @@
   "label.heading.previous": "Previous",
   "label.heading.previoustransaction": "Previous transaction",
   "label.heading.current": "Current",
+  "label.yes": "Yes",
+  "label.no": "No",
   "label.heading.overpayment": "Overpayment",
   "label.input.manuallyreversed": "Manually Reversed",
   "label.badge.reversed": "Reversed",
