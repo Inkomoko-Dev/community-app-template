@@ -240,6 +240,18 @@
                 return extractTransactionDate(transactionRef);
             };
 
+            scope.formatNoteDate = function (value) {
+                if (!value) {
+                    return '';
+                }
+                var normalized = String(value).trim().replace(' ', 'T').replace(/\.\d+$/, '');
+                var parsedDate = new Date(normalized);
+                if (isNaN(parsedDate.getTime())) {
+                    return value;
+                }
+                return dateFilter(parsedDate, 'dd MMMM yyyy HH:mm:ss');
+            };
+
             scope.getTransactionCorrectionDate = function (transaction) {
                 if (!transaction || !transaction.correctionDate) {
                     return null;
@@ -360,6 +372,10 @@
             var UndoTransactionModel = function ($scope, $uibModalInstance, accountId, transactionId) {
                 $scope.note = ''; // Bind to textarea in the template
                 $scope.undoTransaction = function () {
+                    if (!$scope.note || !$scope.note.trim()) {
+                        return;
+                    }
+                    $scope.note = $scope.note.trim();
                     if (Number(scope.transaction.type.id) === 6) {
                         var params = { loanId: accountId, command: 'undowriteoff' };
                         var undoWriteOffData = { note: $scope.note, notes: $scope.note };
@@ -383,14 +399,21 @@
                     $uibModalInstance.dismiss('cancel');
                 };
             };
+          function formatPortion(value) {
+            return Number(value || 0).toFixed(3);
+          }
+
           scope.generateDetailTable = function () {
+            var previous = scope.transaction.previousAllocation || null;
+            scope.hasPreviousAllocation = !!previous;
             //add principal amount
             var principalDetail = {
               description: 'label.view.principalpaymentdetail',
               containsAmount: true,
               boldTitle: true,
               align: 'left',
-              amount: scope.transaction.principalPortion.toFixed(3)
+              amount: formatPortion(scope.transaction.principalPortion),
+              previousAmount: previous ? formatPortion(previous.principalPortion) : null
             };
             scope.details.push(principalDetail);
             //Check for interest details
@@ -399,7 +422,8 @@
               description: 'label.view.interestspayment',
               containsAmount: scope.rates? false : true,
               boldTitle: true,
-              amount: scope.rates? undefined : scope.transaction.interestPortion.toFixed(3)
+              amount: scope.rates? undefined : formatPortion(scope.transaction.interestPortion),
+              previousAmount: previous && !scope.rates ? formatPortion(previous.interestPortion) : null
             };
             scope.details.push(rateHeader);
             if (scope.ratesEnabled && scope.rates) {
@@ -429,7 +453,8 @@
                 boldTitle: true,
                 isTotal: true,
                 align: 'right',
-                amount: scope.transaction.interestPortion.toFixed(3)
+                amount: formatPortion(scope.transaction.interestPortion),
+                previousAmount: previous ? formatPortion(previous.interestPortion) : null
               };
               scope.details.push(totalRateDetail);
             }
@@ -486,9 +511,31 @@
                 containsAmount: true,
                 boldTitle: true,
                 align: 'right',
-                amount: scope.transaction.penaltyChargesPortion.toFixed(3)
+                amount: formatPortion(scope.transaction.penaltyChargesPortion),
+                previousAmount: previous ? formatPortion(previous.penaltyChargesPortion) : null
               };
               scope.details.push(chargeTotalDetail);
+            }
+            if (!Object.keys(scope.availableCharges).length) {
+              pushPortionRow('label.heading.fees', scope.transaction.feeChargesPortion, previous ? previous.feeChargesPortion : null);
+              pushPortionRow('label.heading.penalty', scope.transaction.penaltyChargesPortion, previous ? previous.penaltyChargesPortion : null);
+            }
+            pushPortionRow('label.heading.overpayment', scope.transaction.overpaymentPortion, previous ? previous.overpaymentPortion : null);
+
+            function pushPortionRow(description, current, previousValue) {
+              var currentAmount = Number(current || 0);
+              var previousAmount = previousValue === null || previousValue === undefined ? null : Number(previousValue);
+              if (currentAmount === 0 && (previousAmount === null || previousAmount === 0)) {
+                return;
+              }
+              scope.details.push({
+                description: description,
+                containsAmount: true,
+                boldTitle: true,
+                align: 'left',
+                amount: formatPortion(currentAmount),
+                previousAmount: previousAmount === null ? null : formatPortion(previousAmount)
+              });
             }
           };
         }
